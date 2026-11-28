@@ -5,6 +5,7 @@ import type { PlayerStats } from './computeStats.js';
 import { maskName } from '../../shared/utils.js';
 import { getUserBadges, groupBadgesForDisplay } from '../badges/badgeService.js';
 import { buildProfitHistoryPoints } from './profitHistory.js';
+import { loadPrivateStats } from './privateStats.js';
 
 // ランキングキャッシュ（60秒TTL）
 const rankingsCache = new Map<string, { data: unknown; expiresAt: number }>();
@@ -83,6 +84,12 @@ export async function statsRoutes(fastify: FastifyInstance) {
       badges,
       displayName,
     };
+  });
+
+  // プライベート卓専用スタッツ（練習卓を含む）。プライベート卓で遊んでいなければ null
+  fastify.get('/:userId/private', async (request: FastifyRequest) => {
+    const { userId } = request.params as { userId: string };
+    return { privateStats: await loadPrivateStats(userId) };
   });
 
   // 収支推移データ（グラフ用）
