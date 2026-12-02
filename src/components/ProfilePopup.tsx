@@ -241,7 +241,7 @@ export function ProfilePopup({
           {/* Badges */}
           {badges.length > 0 && (
             <div className="relative mb-[3cqw] bg-white rounded-[3cqw] p-[2.5cqw] border border-cream-200/90 shadow-[0_2px_8px_rgba(139,126,106,0.12)]">
-              <div className="flex gap-[2cqw]">
+              <div className="flex flex-wrap gap-[2cqw]">
                 {badges.map((badge) => (
                   <div
                     key={badge.type}

@@ -135,7 +135,7 @@ export function PlayerProfile({ userId, onBack }: PlayerProfileProps) {
 
           {/* Badges */}
           {badges.length > 0 && (
-            <div className="flex gap-[2cqw] mb-[3cqw]">
+            <div className="flex flex-wrap gap-[2cqw] mb-[3cqw]">
               {badges.map((badge) => (
                 <div key={badge.type} className="flex flex-col items-center">
                   <div className="relative w-[11cqw] h-[11cqw]">
