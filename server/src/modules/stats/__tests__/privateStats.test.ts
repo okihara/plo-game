@@ -50,11 +50,19 @@ describe('loadPrivateStats', () => {
 
   it('ハンド数・収支・VPIP/PFR を集計する', async () => {
     findMany.mockResolvedValue([hand(3), hand(3)] as never);
-    const stats = await loadPrivateStats('me');
-    expect(stats?.handsPlayed).toBe(2);
-    expect(stats?.totalProfit).toBe(6);
-    expect(stats?.vpip).toBe(100);
-    expect(stats?.pfr).toBe(100);
+    const data = await loadPrivateStats('me');
+    expect(data?.stats.handsPlayed).toBe(2);
+    expect(data?.stats.totalProfit).toBe(6);
+    expect(data?.stats.vpip).toBe(100);
+    expect(data?.stats.pfr).toBe(100);
+  });
+
+  it('同じハンドから卓内 HUD の項目も集計する', async () => {
+    findMany.mockResolvedValue([hand(3), hand(3)] as never);
+    const data = await loadPrivateStats('me');
+    expect(data?.hud.hands).toBe(2);
+    expect(data?.hud.vpip).toEqual({ n: 2, d: 2 });
+    expect(data?.hud.pfr).toEqual({ n: 2, d: 2 });
   });
 
   it('TTL 内は DB を読み直さない', async () => {

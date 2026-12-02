@@ -33,6 +33,8 @@ interface PlayerStatsPanelProps {
   mode?: 'cash' | 'tournament';
   /** tournament モードで「トナメ収支」を非表示にする（他人のプロフィール閲覧時など） */
   hideTournamentProfit?: boolean;
+  /** VPIP などの割合スタッツを出さない（HUD の項目を別に出すとき） */
+  hideRatios?: boolean;
 }
 
 const statInfo: Record<string, { desc: string; formula: string }> = {
@@ -82,6 +84,7 @@ export function PlayerStatsPanel({
   showPlaceholderWhenEmpty = false,
   mode = 'cash',
   hideTournamentProfit = false,
+  hideRatios = false,
 }: PlayerStatsPanelProps) {
   const isTournament = mode === 'tournament';
   const showTournamentProfit = isTournament && !hideTournamentProfit;
@@ -140,7 +143,7 @@ export function PlayerStatsPanel({
     )
   ) : (
     <div className="rounded-[3cqw] border border-cream-200/90 bg-white overflow-hidden shadow-[0_2px_8px_rgba(139,126,106,0.12)]">
-      <StatBlock>
+      <StatBlock isLast={hideRatios}>
         <StatRow label="総ハンド数" value={stats.handsPlayed.toLocaleString()} emphasize />
         {isTournament && !showTournamentProfit ? (
           <StatRow
@@ -195,6 +198,7 @@ export function PlayerStatsPanel({
           </div>
         )}
       </StatBlock>
+      {!hideRatios && (<>
       <StatBlock>
         <div className="grid grid-cols-2 gap-x-[2cqw] gap-y-[0.4cqw]">
           <StatRow label="VPIP" value={`${stats.vpip.toFixed(1)}%`} dense />
@@ -211,6 +215,7 @@ export function PlayerStatsPanel({
           <StatRow label="Fold to 3B" value={`${stats.foldTo3Bet.toFixed(1)}%`} dense />
         </div>
       </StatBlock>
+      </>)}
     </div>
   );
 
