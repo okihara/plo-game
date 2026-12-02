@@ -25,16 +25,17 @@ export interface ProfitHistoryPoint {
 }
 
 /**
- * プレイヤーのスタッツ（キャッシュ/トナメ）・バッジ・収支推移を取得する。
+ * プレイヤーのスタッツ（キャッシュ/トナメ/プライベート卓）・バッジ・収支推移を取得する。
  * bot / userId なしの場合は何も取得しない。
  */
 export function usePlayerStats(
   userId: string | undefined,
-  options: { withProfitHistory?: boolean } = {},
+  options: { withProfitHistory?: boolean; withPrivateStats?: boolean } = {},
 ) {
-  const { withProfitHistory = false } = options;
+  const { withProfitHistory = false, withPrivateStats = false } = options;
   const [stats, setStats] = useState<PlayerStatsDisplay | null>(null);
   const [tournamentStats, setTournamentStats] = useState<PlayerStatsDisplay | null>(null);
+  const [privateStats, setPrivateStats] = useState<PlayerStatsDisplay | null>(null);
   const [badges, setBadges] = useState<DisplayBadge[]>([]);
   const [profitHistory, setProfitHistory] = useState<ProfitHistoryPoint[]>([]);
   const [profitTotalHands, setProfitTotalHands] = useState<number | undefined>(undefined);
@@ -67,5 +68,16 @@ export function usePlayerStats(
     }
   }, [userId, withProfitHistory]);
 
-  return { loading, stats, tournamentStats, badges, profitHistory, profitTotalHands };
+  // プライベート卓スタッツはハンド履歴からの都度集計で重いことがあるため、本体とは別に取得する
+  useEffect(() => {
+    if (!withPrivateStats || !userId || userId.startsWith('bot_')) return;
+    fetch(`${API_BASE}/api/stats/${userId}/private`, { credentials: 'include' })
+      .then(res => res.ok ? res.json() : null)
+      .catch(() => null)
+      .then(data => {
+        if (data?.privateStats) setPrivateStats(data.privateStats);
+      });
+  }, [userId, withPrivateStats]);
+
+  return { loading, stats, tournamentStats, privateStats, badges, profitHistory, profitTotalHands };
 }
