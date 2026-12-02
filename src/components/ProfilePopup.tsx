@@ -26,6 +26,20 @@ interface ProfilePopupProps {
   defaultMode?: 'cash' | 'tournament';
 }
 
+type StatsMode = 'cash' | 'tournament' | 'private';
+
+const MODE_LABELS: Record<StatsMode, string> = {
+  cash: 'キャッシュ',
+  tournament: 'トーナメント',
+  private: 'プライベート',
+};
+
+const EMPTY_NOTICES: Record<StatsMode, string> = {
+  cash: 'スタッツはハンドをプレイすると表示されます',
+  tournament: 'トーナメントに参加すると表示されます',
+  private: 'プライベート卓でプレイすると表示されます',
+};
+
 // avatarIdから画像パスを生成
 export const getAvatarImage = (avatarId: number): string => `/images/icons/avatar${avatarId}.png`;
 
@@ -46,8 +60,11 @@ export function ProfilePopup({
   onLabelRemove,
   defaultMode = 'cash',
 }: ProfilePopupProps) {
-  const { loading, stats, tournamentStats, badges, profitHistory, profitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf });
-  const [mode, setMode] = useState<'cash' | 'tournament'>(defaultMode);
+  const { loading, stats, tournamentStats, privateStats, badges, profitHistory, profitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf, withPrivateStats: true });
+  const [mode, setMode] = useState<StatsMode>(defaultMode);
+  const statsByMode: Record<StatsMode, typeof stats> = { cash: stats, tournament: tournamentStats, private: privateStats };
+  // プライベート卓で遊んだことのある人だけ「プライベート」タブを出す
+  const modes: StatsMode[] = privateStats ? ['cash', 'tournament', 'private'] : ['cash', 'tournament'];
   const [activeBadge, setActiveBadge] = useState<string | null>(null);
   const badgeTooltipRef = useRef<HTMLDivElement>(null);
   const [showEditDialog, setShowEditDialog] = useState(initialShowEdit);
@@ -259,7 +276,7 @@ export function ProfilePopup({
 
           {/* Mode Tabs */}
           <div className="flex gap-[1.5cqw] mb-[2cqw]">
-            {(['cash', 'tournament'] as const).map(m => {
+            {modes.map(m => {
               const active = mode === m;
               return (
                 <button
@@ -271,7 +288,7 @@ export function ProfilePopup({
                       : 'bg-white text-cream-800 border-cream-300 active:bg-cream-100'
                   }`}
                 >
-                  {m === 'cash' ? 'キャッシュ' : 'トーナメント'}
+                  {MODE_LABELS[m]}
                 </button>
               );
             })}
@@ -279,18 +296,16 @@ export function ProfilePopup({
 
           <PlayerStatsPanel
             loading={loading}
-            stats={mode === 'cash' ? stats : tournamentStats}
+            stats={statsByMode[mode]}
             showPlaceholderWhenEmpty
-            mode={mode}
+            mode={mode === 'tournament' ? 'tournament' : 'cash'}
             hideTournamentProfit={!isSelf}
           />
 
           {/* No Stats Notice */}
-          {!loading && (mode === 'cash' ? !stats : !tournamentStats) && (
+          {!loading && !statsByMode[mode] && (
             <p className="text-cream-800 text-[2.5cqw] text-center mt-[1cqw]">
-              {mode === 'cash'
-                ? 'スタッツはハンドをプレイすると表示されます'
-                : 'トーナメントに参加すると表示されます'}
+              {EMPTY_NOTICES[mode]}
             </p>
           )}
 

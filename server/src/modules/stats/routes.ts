@@ -5,6 +5,8 @@ import type { PlayerStats } from './computeStats.js';
 import { maskName } from '../../shared/utils.js';
 import { getUserBadges, groupBadgesForDisplay } from '../badges/badgeService.js';
 import { buildProfitHistoryPoints } from './profitHistory.js';
+import { loadCashProfitHistoryRows } from './profitHistoryRows.js';
+import { loadPrivateStats } from './privateStats.js';
 
 // ランキングキャッシュ（60秒TTL）
 const rankingsCache = new Map<string, { data: unknown; expiresAt: number }>();
@@ -85,23 +87,18 @@ export async function statsRoutes(fastify: FastifyInstance) {
     };
   });
 
+  // プライベート卓専用スタッツ（練習卓を含む）。プライベート卓で遊んでいなければ null
+  fastify.get('/:userId/private', async (request: FastifyRequest) => {
+    const { userId } = request.params as { userId: string };
+    return { privateStats: await loadPrivateStats(userId) };
+  });
+
   // 収支推移データ（グラフ用）
   fastify.get('/:userId/profit-history', async (request: FastifyRequest) => {
     const { userId } = request.params as { userId: string };
 
     const [rows, cache] = await Promise.all([
-      // カバリングインデックス (userId, tournamentId, createdAt, profit, finalHand, allInEVProfit)
-      // の index-only scan に乗せるため raw SQL を使う。Prisma の findMany は select 指定でも
-      // 暗黙に id を SELECT に含めるため index-only にならず、数万ハンド級ユーザーで
-      // ヒープランダム読みが50秒超かかる。
-      prisma.$queryRaw<Array<{ profit: number; finalHand: string | null; allInEVProfit: number | null }>>(
-        Prisma.sql`
-          SELECT "profit", "finalHand", "allInEVProfit"
-          FROM "HandHistoryPlayer"
-          WHERE "userId" = ${userId} AND "tournamentId" IS NULL
-          ORDER BY "createdAt" ASC
-        `,
-      ),
+      loadCashProfitHistoryRows(userId),
       prisma.playerStatsCache.findUnique({
         where: { userId },
         select: { totalProfit: true, totalAllInEVProfit: true },
