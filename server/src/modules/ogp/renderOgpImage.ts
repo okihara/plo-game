@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import type { ReactNode } from 'react';
+import { profitChartRange } from './chartRange.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const FONT_CACHE_DIR = join(__dirname, 'fonts');
@@ -121,16 +122,14 @@ function niceTicks(min: number, max: number, maxCount: number): number[] {
   return ticks;
 }
 
-function buildChartWithLabels(points: ProfitPoint[], totalWidth: number, chartHeight: number): ReactNode {
+function buildChartWithLabels(points: ProfitPoint[], totalHands: number, totalWidth: number, chartHeight: number): ReactNode {
   const Y_LABEL_W = 48;  // Y軸ラベル幅
   const X_LABEL_H = 18;  // X軸ラベル高さ
   const CW = totalWidth - Y_LABEL_W;
   const CH = chartHeight;
   const PAD = 8;
 
-  const allValues = points.flatMap(pt => [pt.c, pt.e, pt.s, pt.n]);
-  const rawMin = Math.min(0, ...allValues);
-  const rawMax = Math.max(0, ...allValues);
+  const { min: rawMin, max: rawMax } = profitChartRange(points);
 
   const yTicks = niceTicks(rawMin, rawMax, 4);
   const tickStep = yTicks.length >= 2 ? yTicks[1] - yTicks[0] : Math.abs(rawMax - rawMin) || 1;
@@ -187,13 +186,13 @@ function buildChartWithLabels(points: ProfitPoint[], totalWidth: number, chartHe
     }, formatCompact(v)),
   );
 
-  // X軸ラベル（ハンド数）
-  const totalHands = points.length;
+  // X軸ラベル（ハンド数）。points はダウンサンプリング済みのことがあるので、
+  // 位置は points のインデックス、表示は実ハンド数 totalHands から求める
   const xTickCount = 4;
   const xLabels: ReactNode[] = [];
   for (let i = 0; i <= xTickCount; i++) {
-    const idx = Math.round((i / xTickCount) * (totalHands - 1));
-    const handNum = idx + 1;
+    const idx = Math.round((i / xTickCount) * (points.length - 1));
+    const handNum = Math.round((i / xTickCount) * (totalHands - 1)) + 1;
     xLabels.push(
       h('div', {
         style: {
@@ -219,7 +218,7 @@ function buildChartWithLabels(points: ProfitPoint[], totalWidth: number, chartHe
   );
 }
 
-function buildElement(name: string, stats: OgpStats | null, profitPoints: ProfitPoint[] | null): ReactNode {
+function buildElement(name: string, stats: OgpStats | null, profitPoints: ProfitPoint[] | null, totalHands: number): ReactNode {
   const profitColor = (v: number) => v >= 0 ? '#2d6a4f' : '#C0392B';
   const hasChart = profitPoints && profitPoints.length >= 2;
   const SIDE_PAD = 48;
@@ -291,7 +290,7 @@ function buildElement(name: string, stats: OgpStats | null, profitPoints: Profit
           ),
         ),
         // チャート本体
-        buildChartWithLabels(profitPoints!, chartInnerW, 340),
+        buildChartWithLabels(profitPoints!, totalHands, chartInnerW, 340),
       )
     : null;
 
@@ -334,9 +333,18 @@ function buildElement(name: string, stats: OgpStats | null, profitPoints: Profit
   );
 }
 
-export async function renderOgpImage(name: string, stats: OgpStats | null, profitPoints?: ProfitPoint[] | null): Promise<Buffer> {
+/**
+ * @param profitPoints 収支推移（ダウンサンプリング済みでもよい）
+ * @param totalHands 実ハンド数（X軸ラベル用）。省略時は profitPoints の件数
+ */
+export async function renderOgpImage(
+  name: string,
+  stats: OgpStats | null,
+  profitPoints?: ProfitPoint[] | null,
+  totalHands?: number,
+): Promise<Buffer> {
   const fonts = await getFonts();
-  const element = buildElement(name, stats, profitPoints ?? null);
+  const element = buildElement(name, stats, profitPoints ?? null, totalHands ?? profitPoints?.length ?? 0);
 
   const svg = await satori(element, {
     width: WIDTH,
