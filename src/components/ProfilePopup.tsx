@@ -303,6 +303,7 @@ export function ProfilePopup({
             showPlaceholderWhenEmpty
             mode={mode === 'tournament' ? 'tournament' : 'cash'}
             hideTournamentProfit={!isSelf}
+            hideRatios={!!hudByMode[mode]}
           />
 
           {/* No Stats Notice */}
@@ -312,11 +313,10 @@ export function ProfilePopup({
             </p>
           )}
 
-          {/* HUD と同じ項目 */}
+          {/* 割合スタッツは HUD と同じ項目で出す（ハンド数は上の欄にあるので省く） */}
           {!loading && hudByMode[mode] && (
             <div className="mt-[3cqw]">
-              <p className="text-cream-800 text-[2.6cqw] font-bold mb-[1.2cqw]">HUD</p>
-              <HudStatsGrid hud={hudByMode[mode]!} />
+              <HudStatsGrid hud={hudByMode[mode]!} showHands={false} />
             </div>
           )}
 

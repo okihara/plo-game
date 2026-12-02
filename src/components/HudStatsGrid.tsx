@@ -1,10 +1,10 @@
 import { HUD_STAT_KEYS, type PlayerHudStats } from '../logic';
 import { HUD_STAT_LABELS, hudPercent } from '../utils/hud';
 
-/** HUD の全項目（ハンド数＋HUD_STAT_KEYS）を、% と回数/機会数のタイルで並べる */
-export function HudStatsGrid({ hud }: { hud: PlayerHudStats }) {
+/** HUD の全項目（ハンド数＋HUD_STAT_KEYS）を、% と回数/機会数のタイルで並べる。showHands=false でハンド数を省く */
+export function HudStatsGrid({ hud, showHands = true }: { hud: PlayerHudStats; showHands?: boolean }) {
   const items = [
-    { label: 'ハンド数', value: hud.hands.toLocaleString(), sub: '' },
+    ...(showHands ? [{ label: 'ハンド数', value: hud.hands.toLocaleString(), sub: '' }] : []),
     ...HUD_STAT_KEYS.map(key => ({
       label: HUD_STAT_LABELS[key],
       value: hudPercent(hud[key]) === '-' ? '-' : `${hudPercent(hud[key])}%`,
