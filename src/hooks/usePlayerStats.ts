@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { PlayerStatsDisplay } from '../components/PlayerStatsPanel';
+import type { PlayerHudStats } from '../logic';
 
 const API_BASE = import.meta.env.VITE_SERVER_URL || '';
 
@@ -36,6 +37,8 @@ export function usePlayerStats(
   const [stats, setStats] = useState<PlayerStatsDisplay | null>(null);
   const [tournamentStats, setTournamentStats] = useState<PlayerStatsDisplay | null>(null);
   const [privateStats, setPrivateStats] = useState<PlayerStatsDisplay | null>(null);
+  const [tournamentHud, setTournamentHud] = useState<PlayerHudStats | null>(null);
+  const [privateHud, setPrivateHud] = useState<PlayerHudStats | null>(null);
   const [badges, setBadges] = useState<DisplayBadge[]>([]);
   const [profitHistory, setProfitHistory] = useState<ProfitHistoryPoint[]>([]);
   const [profitTotalHands, setProfitTotalHands] = useState<number | undefined>(undefined);
@@ -53,6 +56,7 @@ export function usePlayerStats(
       .then(statsData => {
         if (statsData?.stats) setStats(statsData.stats);
         if (statsData?.tournamentStats) setTournamentStats(statsData.tournamentStats);
+        if (statsData?.tournamentHud) setTournamentHud(statsData.tournamentHud);
         if (statsData?.badges) setBadges(statsData.badges);
       })
       .finally(() => setLoading(false));
@@ -76,8 +80,9 @@ export function usePlayerStats(
       .catch(() => null)
       .then(data => {
         if (data?.privateStats) setPrivateStats(data.privateStats);
+        if (data?.privateHud) setPrivateHud(data.privateHud);
       });
   }, [userId, withPrivateStats]);
 
-  return { loading, stats, tournamentStats, privateStats, badges, profitHistory, profitTotalHands };
+  return { loading, stats, tournamentStats, privateStats, tournamentHud, privateHud, badges, profitHistory, profitTotalHands };
 }

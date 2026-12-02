@@ -7,6 +7,7 @@ import { getUserBadges, groupBadgesForDisplay } from '../badges/badgeService.js'
 import { buildProfitHistoryPoints } from './profitHistory.js';
 import { loadCashProfitHistoryRows } from './profitHistoryRows.js';
 import { loadPrivateStats } from './privateStats.js';
+import { hudFromCacheFields } from './hudCacheFields.js';
 
 // ランキングキャッシュ（60秒TTL）
 const rankingsCache = new Map<string, { data: unknown; expiresAt: number }>();
@@ -77,9 +78,13 @@ export async function statsRoutes(fastify: FastifyInstance) {
           }
         : null;
 
+    // 卓内 HUD と同じ項目（集計済みの HUD 列。ハンド数は hudVpipD）
+    const tournamentHud = tournamentCache && tournamentCache.hudVpipD > 0 ? hudFromCacheFields(tournamentCache) : null;
+
     return {
       stats,
       tournamentStats,
+      tournamentHud,
       handsAnalyzed: cache?.handsPlayed ?? 0,
       tournamentHandsAnalyzed: tournamentCache?.handsPlayed ?? 0,
       badges,
@@ -90,7 +95,8 @@ export async function statsRoutes(fastify: FastifyInstance) {
   // プライベート卓専用スタッツ（練習卓を含む）。プライベート卓で遊んでいなければ null
   fastify.get('/:userId/private', async (request: FastifyRequest) => {
     const { userId } = request.params as { userId: string };
-    return { privateStats: await loadPrivateStats(userId) };
+    const data = await loadPrivateStats(userId);
+    return { privateStats: data?.stats ?? null, privateHud: data?.hud ?? null };
   });
 
   // 収支推移データ（グラフ用）

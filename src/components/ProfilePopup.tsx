@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Pencil, Share2, Link, Check, X } from 'lucide-react';
 import { ProfitChart } from './ProfitChart';
+import { HudStatsGrid } from './HudStatsGrid';
 import { ProfileEditDialog } from './ProfileEditDialog';
 import { PlayerStatsPanel } from './PlayerStatsPanel';
 import { buildStatsShareText, openXShare } from '../utils/share';
@@ -60,9 +61,11 @@ export function ProfilePopup({
   onLabelRemove,
   defaultMode = 'cash',
 }: ProfilePopupProps) {
-  const { loading, stats, tournamentStats, privateStats, badges, profitHistory, profitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf, withPrivateStats: true });
+  const { loading, stats, tournamentStats, privateStats, tournamentHud, privateHud, badges, profitHistory, profitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf, withPrivateStats: true });
   const [mode, setMode] = useState<StatsMode>(defaultMode);
   const statsByMode: Record<StatsMode, typeof stats> = { cash: stats, tournament: tournamentStats, private: privateStats };
+  // 卓内 HUD と同じ項目。キャッシュは集計列がまだ無いので出さない
+  const hudByMode: Record<StatsMode, typeof tournamentHud> = { cash: null, tournament: tournamentHud, private: privateHud };
   // プライベート卓で遊んだことのある人だけ「プライベート」タブを出す
   const modes: StatsMode[] = privateStats ? ['cash', 'tournament', 'private'] : ['cash', 'tournament'];
   const [activeBadge, setActiveBadge] = useState<string | null>(null);
@@ -307,6 +310,14 @@ export function ProfilePopup({
             <p className="text-cream-800 text-[2.5cqw] text-center mt-[1cqw]">
               {EMPTY_NOTICES[mode]}
             </p>
+          )}
+
+          {/* HUD と同じ項目 */}
+          {!loading && hudByMode[mode] && (
+            <div className="mt-[3cqw]">
+              <p className="text-cream-800 text-[2.6cqw] font-bold mb-[1.2cqw]">HUD</p>
+              <HudStatsGrid hud={hudByMode[mode]!} />
+            </div>
           )}
 
           {/* Profit Chart (self only, cash mode only) */}
