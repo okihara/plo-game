@@ -3,7 +3,11 @@ import { prisma } from '../../config/database.js';
 import { maskName, MASKED_PLAYER_NAME, verifyShareToken } from '../../shared/utils.js';
 import { env } from '../../config/env.js';
 import { renderOgpImage } from './renderOgpImage.js';
+import { buildProfitHistoryPoints } from '../stats/profitHistory.js';
 import { renderHandOgpImage, getPositionName } from './renderHandOgpImage.js';
+
+// OGP画像のグラフ幅（約660px）に対して十分な点数。全ハンドを描くと数万点になり描画も重い
+const OGP_PROFIT_MAX_POINTS = 800;
 
 export async function ogpRoutes(fastify: FastifyInstance) {
   // OGP画像生成: GET /api/ogp/player/:userId
@@ -54,28 +58,13 @@ export async function ogpRoutes(fastify: FastifyInstance) {
 
     // 収支推移データ
     let profitPoints: { c: number; e: number; s: number; n: number }[] | null = null;
+    let totalHands = 0;
     if (historyRows.length >= 2) {
       const cacheEvDiff = cache ? cache.totalAllInEVProfit - cache.totalProfit : 0;
-      let cumTotal = 0;
-      let cumEV = 0;
-      let cumSD = 0;
-      let cumNoSD = 0;
-      profitPoints = historyRows.map(r => {
-        const sd = r.finalHand != null;
-        cumTotal += r.profit;
-        cumEV += r.allInEVProfit ?? r.profit;
-        if (sd) cumSD += r.profit; else cumNoSD += r.profit;
-        return { c: cumTotal, e: cumEV, s: cumSD, n: cumNoSD };
-      });
-      // allInEVProfit が全てNULLの場合、キャッシュの差分で補正
-      if (cumEV === cumTotal && cacheEvDiff !== 0) {
-        for (let i = 0; i < profitPoints.length; i++) {
-          profitPoints[i].e = Math.round(profitPoints[i].c + cacheEvDiff * ((i + 1) / profitPoints.length));
-        }
-      }
+      ({ points: profitPoints, totalHands } = buildProfitHistoryPoints(historyRows, cacheEvDiff, OGP_PROFIT_MAX_POINTS));
     }
 
-    const png = await renderOgpImage(displayName, stats, profitPoints);
+    const png = await renderOgpImage(displayName, stats, profitPoints, totalHands);
 
     reply.header('Content-Type', 'image/png');
     reply.header('Cache-Control', 'public, max-age=300, s-maxage=300');
