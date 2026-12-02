@@ -4,6 +4,7 @@ import { maskName, MASKED_PLAYER_NAME, verifyShareToken } from '../../shared/uti
 import { env } from '../../config/env.js';
 import { renderOgpImage } from './renderOgpImage.js';
 import { buildProfitHistoryPoints } from '../stats/profitHistory.js';
+import { loadCashProfitHistoryRows } from '../stats/profitHistoryRows.js';
 import { renderHandOgpImage, getPositionName } from './renderHandOgpImage.js';
 
 // OGP画像のグラフ幅（約660px）に対して十分な点数。全ハンドを描くと数万点になり描画も重い
@@ -20,11 +21,7 @@ export async function ogpRoutes(fastify: FastifyInstance) {
         where: { id: userId },
         select: { username: true, displayName: true, nameMasked: true },
       }),
-      prisma.handHistoryPlayer.findMany({
-        where: { userId },
-        orderBy: { handHistory: { createdAt: 'asc' } },
-        select: { profit: true, finalHand: true, allInEVProfit: true },
-      }),
+      loadCashProfitHistoryRows(userId),
     ]);
 
     if (!user) {
