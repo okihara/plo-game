@@ -27,6 +27,11 @@ export async function loadPrivateHud(userId: string, before: Date): Promise<Play
     },
   });
 
+  return sumStoredHandsHud(hands, userId);
+}
+
+/** 保存済みハンドから userId の HUD を合計する */
+export function sumStoredHandsHud(hands: StoredHand[], userId: string): PlayerHudStats {
   let hud = emptyHud();
   for (const h of hands) {
     const mine = computeHandHud(storedHandToHudInput(h)).get(userId);

@@ -22,7 +22,7 @@ async function main() {
   const seated = new Map<string, { odName: string; connected: boolean; table: string }>();
   for (const t of stats.tables?.details ?? []) {
     for (const p of t.players ?? []) {
-      if (p?.odId) seated.set(p.odId, { odName: p.odName, connected: p.isConnected, table: `${t.blinds}${t.isFastFold ? ' FF' : ''}` });
+      if (p?.odId) seated.set(p.odId, { odName: p.odName, connected: p.isConnected, table: `${t.blinds}${t.isFastFold ? ' FF' : ''}${t.isPrivate ? ' Private' : ''}` });
     }
   }
 

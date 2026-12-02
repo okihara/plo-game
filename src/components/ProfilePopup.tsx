@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { Pencil, Share2, Link, Check, X } from 'lucide-react';
 import { ProfitChart } from './ProfitChart';
+import { HudStatsGrid } from './HudStatsGrid';
 import { ProfileEditDialog } from './ProfileEditDialog';
 import { PlayerStatsPanel } from './PlayerStatsPanel';
 import { buildStatsShareText, openXShare } from '../utils/share';
@@ -60,9 +61,11 @@ export function ProfilePopup({
   onLabelRemove,
   defaultMode = 'cash',
 }: ProfilePopupProps) {
-  const { loading, stats, tournamentStats, privateStats, badges, profitHistory, profitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf, withPrivateStats: true });
+  const { loading, stats, tournamentStats, privateStats, tournamentHud, privateHud, badges, profitHistory, profitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf, withPrivateStats: true });
   const [mode, setMode] = useState<StatsMode>(defaultMode);
   const statsByMode: Record<StatsMode, typeof stats> = { cash: stats, tournament: tournamentStats, private: privateStats };
+  // 卓内 HUD と同じ項目。キャッシュは集計列がまだ無いので出さない
+  const hudByMode: Record<StatsMode, typeof tournamentHud> = { cash: null, tournament: tournamentHud, private: privateHud };
   // プライベート卓で遊んだことのある人だけ「プライベート」タブを出す
   const modes: StatsMode[] = privateStats ? ['cash', 'tournament', 'private'] : ['cash', 'tournament'];
   const [activeBadge, setActiveBadge] = useState<string | null>(null);
@@ -241,7 +244,7 @@ export function ProfilePopup({
           {/* Badges */}
           {badges.length > 0 && (
             <div className="relative mb-[3cqw] bg-white rounded-[3cqw] p-[2.5cqw] border border-cream-200/90 shadow-[0_2px_8px_rgba(139,126,106,0.12)]">
-              <div className="flex gap-[2cqw]">
+              <div className="flex flex-wrap gap-[2cqw]">
                 {badges.map((badge) => (
                   <div
                     key={badge.type}
@@ -300,6 +303,7 @@ export function ProfilePopup({
             showPlaceholderWhenEmpty
             mode={mode === 'tournament' ? 'tournament' : 'cash'}
             hideTournamentProfit={!isSelf}
+            hideRatios={!!hudByMode[mode]}
           />
 
           {/* No Stats Notice */}
@@ -307,6 +311,13 @@ export function ProfilePopup({
             <p className="text-cream-800 text-[2.5cqw] text-center mt-[1cqw]">
               {EMPTY_NOTICES[mode]}
             </p>
+          )}
+
+          {/* 割合スタッツは HUD と同じ項目で出す（ハンド数は上の欄にあるので省く） */}
+          {!loading && hudByMode[mode] && (
+            <div className="mt-[3cqw]">
+              <HudStatsGrid hud={hudByMode[mode]!} showHands={false} />
+            </div>
           )}
 
           {/* Profit Chart (self only, cash mode only) */}
