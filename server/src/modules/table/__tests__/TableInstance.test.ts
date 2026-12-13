@@ -487,6 +487,22 @@ describe('TableInstance - タイムアウト', () => {
     // 2人fold → ハンド完了 → 余分なアクションは発生しない
     expect(actionsAfterTimeout).toBe(actionsAfterSecondFold);
   });
+
+  it('ハンド履歴に本人操作の思考時間とタイムアウトの印が残る', () => {
+    const { table, odIds, sockets, seatMap } = setupRunningHand({ playerCount: 3, blinds: '1/2' });
+    const handHistory = () => (table as unknown as { gameState: { handHistory: { thinkMs?: number; timedOut?: boolean }[] } }).gameState.handHistory;
+
+    const first = findCurrentPlayer(table, odIds, sockets, seatMap);
+    vi.advanceTimersByTime(3000);
+    table.handleAction(first!.odId, 'fold', 0);
+    expect(handHistory()[0]).toMatchObject({ thinkMs: 3000 });
+    expect(handHistory()[0].timedOut).toBeUndefined();
+
+    // 次の手番は何もせずプリフロップの持ち時間（15秒）切れ
+    vi.advanceTimersByTime(15000);
+    expect(handHistory()[1]).toMatchObject({ timedOut: true });
+    expect(handHistory()[1].thinkMs).toBeUndefined();
+  });
 });
 
 // ============================================

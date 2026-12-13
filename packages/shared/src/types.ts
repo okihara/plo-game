@@ -294,6 +294,10 @@ export interface GameAction {
   amount: number;
   street?: Street;
   discardIndices?: number[];  // Triple Draw: ドロー時に捨てたカードのインデックス
+  /** オンライン: 手番が来てから本人が操作するまでの時間（ms）。本人の操作のときだけ付く */
+  thinkMs?: number;
+  /** オンライン: 持ち時間切れによる自動アクション */
+  timedOut?: boolean;
 }
 
 export interface HandRank {
