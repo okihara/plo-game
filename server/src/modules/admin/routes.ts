@@ -208,7 +208,7 @@ export function adminRoutes(deps: AdminDependencies) {
               inviteCode: table.inviteCode,
               canSpectate: !table.isFastFold,
               playerCount: table.getAdminSeats().filter((s): s is NonNullable<typeof s> => s !== null).length,
-              maxPlayers: 6,
+              maxPlayers: table.maxPlayers,
               isHandInProgress: gameState?.isHandInProgress ?? false,
               currentStreet: gameState?.currentStreet ?? null,
               pot: gameState?.pot ?? 0,

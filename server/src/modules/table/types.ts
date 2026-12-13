@@ -43,6 +43,12 @@ export interface TableLifecycleCallbacks {
    * - トーナメント: テーブルバランス調整やファイナルテーブル形成を実行
    */
   onHandPresentationComplete?: () => void;
+
+  /**
+   * 次のハンドを始めてよいか。false の間は卓を止めて待つ（ハンド中のハンドは止めない）
+   * - トーナメント: FT 形成待ちの間は false（全卓のハンドが終わるのを待つため）
+   */
+  canStartNextHand?: () => boolean;
 }
 
 export interface SeatInfo {

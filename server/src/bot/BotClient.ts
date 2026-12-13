@@ -1,6 +1,6 @@
 import { io, Socket } from 'socket.io-client';
 import { getCPUAction } from '../shared/logic/cpuAI.js';
-import { GameState, Card, Action, Player, Position, POSITIONS, GameAction, GameVariant } from '../shared/logic/types.js';
+import { GameState, Card, Action, Player, Position, getRingPositions, GameAction, GameVariant } from '../shared/logic/types.js';
 import { ClientGameState } from '../shared/types/websocket.js';
 import { convertOnlinePlayerToPlayer } from '@plo/shared';
 import { AIContext } from '../shared/logic/ai/types.js';
@@ -508,8 +508,10 @@ export class BotClient {
     const players: Player[] = [];
     const dealerPosition = this.gameState.dealerSeat;
 
-    for (let i = 0; i < 6; i++) {
-      const player = convertOnlinePlayerToPlayer(this.gameState.players[i], i, dealerPosition);
+    // 席数は卓ごとに異なる（トナメの FT は 9 席）ため、受け取った席数ぶん作る
+    const seatCount = this.gameState.players.length;
+    for (let i = 0; i < seatCount; i++) {
+      const player = convertOnlinePlayerToPlayer(this.gameState.players[i], i, dealerPosition, seatCount);
       // 自席のホールカードはサーバーから個別受信したものを使う
       if (i === this.seatNumber) {
         player.holeCards = this.holeCards;
@@ -694,8 +696,9 @@ export class BotClient {
     if (this.gameState.currentPlayerSeat === this.seatNumber) return;
 
     // BBはプリフロップでファストフォールドできない
-    const posIndex = (this.seatNumber - this.gameState.dealerSeat + 6) % 6;
-    if (POSITIONS[posIndex] === 'BB' && this.gameState.currentStreet === 'preflop') return;
+    const seatCount = this.gameState.players.length;
+    const posIndex = (this.seatNumber - this.gameState.dealerSeat + seatCount) % seatCount;
+    if (getRingPositions(seatCount)[posIndex] === 'BB' && this.gameState.currentStreet === 'preflop') return;
 
     // AIに判断させる
     const aiGameState = this.buildGameStateForAI();

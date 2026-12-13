@@ -1012,6 +1012,132 @@ describe('TournamentInstance', () => {
     });
   });
 
+  describe('FT は 7 人から（席数可変のバリアントのみ）', () => {
+    /** 10人2卓で開始し、レイト締切後に指定人数までバストさせる */
+    function bustDownTo(tournament: TournamentInstance, remaining: number): void {
+      startAndEnterNPlayers(tournament, 10);
+      expect(tournament.getTableCount()).toBe(2);
+      vi.advanceTimersByTime(10 * 60 * 1000);
+      for (let i = remaining; i < 10; i++) {
+        simulateBust(tournament, `player_${i}`, 300);
+      }
+      simulateHandSettled(
+        tournament,
+        Array.from({ length: remaining }, (_, i) => ({ odId: `player_${i}`, seatIndex: i, chips: 2000 }))
+      );
+    }
+
+    it('PLO は残り7人で 9 席の FT 1卓にまとまる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      bustDownTo(tournament, 7);
+
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      const table = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(table.maxPlayers).toBe(9);
+      expect(table.getPlayerCount()).toBe(7);
+    });
+
+    it('PLO は残り8人ではまだ FT にならない', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      bustDownTo(tournament, 8);
+
+      expect(tournament.getStatus()).toBe('running');
+      expect(tournament.getTableCount()).toBe(2);
+    });
+
+    it('FT 形成待ちの間は、ハンドを終えた卓で次のハンドを始めず、最後の卓が終わったら FT を作る', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      startAndEnterNPlayers(tournament, 10);
+      vi.advanceTimersByTime(10 * 60 * 1000);
+
+      const [tableA, tableB] = Array.from(((tournament as any).tables as Map<string, any>).values());
+      // A はハンド中、B はハンドを終えた状態で 3 人バスト → 残り 7 人
+      for (const t of [tableA, tableB]) t._isHandInProgress = false;
+      tableA._isHandInProgress = true;
+      for (let i = 7; i < 10; i++) {
+        simulateBust(tournament, `player_${i}`, 300);
+      }
+      (tournament as any).finalizeBustedPlayers();
+
+      // A がハンド中なので FT 形成は延期される
+      expect((tournament as any).pendingFinalTable).toBe(true);
+      expect(tournament.getTableCount()).toBe(2);
+
+      // 延期中、B は次のハンドを始めない
+      tableB.triggerMaybeStartHand();
+      expect(tableB.isHandInProgress).toBe(false);
+
+      // A のハンドが終わると FT が形成される
+      tableA._isHandInProgress = false;
+      (tournament as any).onHandPresentationComplete();
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      expect((tournament as any).pendingFinalTable).toBe(false);
+    });
+
+    it('FT を作るとき、元の卓でバスト処理待ち（チップ 0）の人は移さず、元の卓のバスト処理に任せる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      startAndEnterNPlayers(tournament, 10);
+      vi.advanceTimersByTime(10 * 60 * 1000);
+      for (let i = 7; i < 10; i++) {
+        simulateBust(tournament, `player_${i}`, 300);
+      }
+      // player_6 は元の卓でチップ 0 になったが、まだバスト処理されていない
+      const oldTableId = tournament.getPlayer('player_6')!.tableId!;
+      const oldTable = ((tournament as any).tables as Map<string, any>).get(oldTableId);
+      const realGetChips = oldTable.getPlayerChips.bind(oldTable);
+      vi.spyOn(oldTable, 'getPlayerChips').mockImplementation(
+        (odId: unknown) => (odId === 'player_6' ? 0 : realGetChips(odId))
+      );
+      // 卓をまたいだ処理順を再現するため、バスト確定前に直接 FT を作る
+      for (const t of ((tournament as any).tables as Map<string, any>).values()) t._isHandInProgress = false;
+      (tournament as any).formFinalTable();
+
+      expect(tournament.getTableCount()).toBe(1);
+      const finalTable = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(finalTable.getPlayerChips('player_6')).toBeNull();
+      expect(finalTable.getPlayerCount()).toBe(6);
+      // 元の卓には残っており、元の卓のバスト処理で飛べる
+      expect(realGetChips('player_6')).not.toBeNull();
+    });
+
+    it('DBBP も残り7人で 9 席の FT 1卓にまとまる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({
+        minPlayers: 2,
+        gameVariant: 'plo_double_board_bomb',
+      }));
+      bustDownTo(tournament, 7);
+
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      const table = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(table.maxPlayers).toBe(9);
+      expect(table.getPlayerCount()).toBe(7);
+    });
+
+    it('席数固定のバリアント（Omaha Hi-Lo）は残り7人では FT にならず、6人で 6 席の FT になる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({
+        minPlayers: 2,
+        gameVariant: 'omaha_hilo',
+      }));
+      bustDownTo(tournament, 7);
+      expect(tournament.getStatus()).toBe('running');
+      expect(tournament.getTableCount()).toBe(2);
+
+      simulateBust(tournament, 'player_6', 300);
+      simulateHandSettled(
+        tournament,
+        Array.from({ length: 6 }, (_, i) => ({ odId: `player_${i}`, seatIndex: i, chips: 2000 }))
+      );
+
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      const table = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(table.maxPlayers).toBe(6);
+    });
+  });
+
   // ============================================
   // G-2. ヘッズアップでのハンド開始テスト
   // ============================================

@@ -8,7 +8,7 @@
 //   - ベッティングは 1 系統（フロップ → ターン → リバー、Pot Limit）
 //   - 各 contested side pot を半分ずつ 2 ボードに分け、ボード毎に独立評価
 
-import { GameState, Player, Position, POSITIONS, Action, Card } from './types.js';
+import { GameState, Player, Position, getRingPositions, Action, Card } from './types.js';
 import { createDeck, shuffleDeck, dealCards } from './deck.js';
 import { evaluatePLOHand, compareHands, formatHandName } from './handEvaluator.js';
 import {
@@ -27,15 +27,17 @@ const BOARD_COUNT = 2;     // double board 固定
 
 /**
  * Bomb pot 用の初期 GameState を作成
+ * @param seatCount 席数（デフォルト: 6。トナメの FT で 9 を渡す）
  */
-export function createBombPotGameState(playerChips: number = 600): GameState {
+export function createBombPotGameState(playerChips: number = 600, seatCount: number = 6): GameState {
   const players: Player[] = [];
-  const names = ['You', 'Miko', 'Kento', 'Luna', 'Hiro', 'Tomoka'];
-  for (let i = 0; i < 6; i++) {
+  const names = ['You', 'Miko', 'Kento', 'Luna', 'Hiro', 'Tomoka', 'Sora', 'Rin', 'Kaito'];
+  const ringPositions = getRingPositions(seatCount);
+  for (let i = 0; i < seatCount; i++) {
     players.push({
       id: i,
       name: names[i],
-      position: POSITIONS[i],
+      position: ringPositions[i],
       chips: playerChips,
       holeCards: [],
       currentBet: 0,
@@ -139,7 +141,7 @@ export function startBombPotHand(state: GameState): GameState {
     sbIndex = getNextPlayerWithChips(newState, newState.dealerPosition);
     bbIndex = getNextPlayerWithChips(newState, sbIndex);
   }
-  assignBlindPostingPositions(newState, newState.dealerPosition, sbIndex, bbIndex, activeCount, 6);
+  assignBlindPostingPositions(newState, newState.dealerPosition, sbIndex, bbIndex, activeCount, newState.players.length);
 
   // === アンテ徴収（全員 1 BB 相当、不足は持っているチップ全部）===
   // 標準ポーカーの ante ルール: アンテはベットではないので side pot を作らない。
@@ -158,8 +160,8 @@ export function startBombPotHand(state: GameState): GameState {
     newState.pot += paid;
   }
 
-  // === ホールカード配布 (4 枚 × 6席) ===
-  for (let i = 0; i < 6; i++) {
+  // === ホールカード配布 (4 枚 × 席数) ===
+  for (let i = 0; i < newState.players.length; i++) {
     if (newState.players[i].isSittingOut) continue;
     const { cards, remainingDeck } = dealCards(newState.deck, HOLE_CARD_COUNT);
     newState.players[i].holeCards = cards;
@@ -555,12 +557,13 @@ function getActivePlayerCount(state: GameState): number {
 }
 
 function getNextPlayerWithChips(state: GameState, fromIndex: number): number {
-  let index = (fromIndex + 1) % 6;
-  for (let c = 0; c < 6; c++) {
+  const seatCount = state.players.length;
+  let index = (fromIndex + 1) % seatCount;
+  for (let c = 0; c < seatCount; c++) {
     if (!state.players[index].isSittingOut && !state.players[index].folded) {
       return index;
     }
-    index = (index + 1) % 6;
+    index = (index + 1) % seatCount;
   }
   return -1;
 }
@@ -570,9 +573,10 @@ function getNextPlayerWithChips(state: GameState, fromIndex: number): number {
  * SB（dealer+1）から時計回りで、folded/all-in でない最初のプレイヤー
  */
 function findFirstActorPostFlop(state: GameState): number {
-  const sbIndex = (state.dealerPosition + 1) % 6;
-  for (let i = 0; i < 6; i++) {
-    const idx = (sbIndex + i) % 6;
+  const seatCount = state.players.length;
+  const sbIndex = (state.dealerPosition + 1) % seatCount;
+  for (let i = 0; i < seatCount; i++) {
+    const idx = (sbIndex + i) % seatCount;
     const p = state.players[idx];
     if (!p.isSittingOut && !p.folded && !p.isAllIn) {
       return idx;

@@ -107,6 +107,13 @@ export const DEFAULT_STARTING_CHIPS = 30000;
 // テーブルあたりの最大人数
 export const PLAYERS_PER_TABLE = 6;
 
+// 残りがこの人数以下になったら1卓（FT）にまとめる。
+// 席数可変のバリアントだけに適用し、それ以外は PLAYERS_PER_TABLE のまま。
+export const FINAL_TABLE_MAX_PLAYERS = 7;
+
+// FT 卓の席数。クライアントの席配置は 6 席と 9 席しかないため、7 人の FT は 9 席卓で行う。
+export const FINAL_TABLE_SEAT_COUNT = 9;
+
 // 切断猶予時間（ms）
 export const TOURNAMENT_DISCONNECT_GRACE_MS = 2 * 60 * 1000; // 2分
 
