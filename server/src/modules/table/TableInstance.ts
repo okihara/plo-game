@@ -138,8 +138,9 @@ export class TableInstance {
     this.actionController = new ActionController(this.broadcast, this.variantAdapter, rakeOptions);
     this.historyRecorder = options?.historyRecorder ?? new HandHistoryRecorder({
       ...(this.gameMode === 'tournament' && this.tournamentId ? { tournamentId: this.tournamentId } : {}),
-      // 練習卓は履歴だけ残してスタッツには混ぜない
-      ...(this.isPractice ? { skipStats: true } : {}),
+      // 練習卓とプライベート卓（キャッシュ）は履歴だけ残して通常のスタッツには混ぜない。
+      // プライベート卓のスタッツは isPrivate の履歴から別に集計する（privateStats.ts）
+      ...(this.isPractice || (this.isPrivate && this.gameMode === 'cash') ? { skipStats: true } : {}),
       ...(this.isPrivate ? { isPrivate: true } : {}),
     });
     this.adminHelper = new AdminHelper(this.playerManager, this.broadcast, this.actionController);
