@@ -29,6 +29,17 @@ function getStudRules(variant: GameVariant): StudVariantRules {
   }
 }
 
+/**
+ * 席数可変（7〜9 席）に対応するエンジンか。
+ * createGameState で createInitialGameState（gameEngine）に進むバリアントだけが対応し、
+ * それ以外の専用エンジンは 6 席固定。
+ */
+export function supportsVariableSeatCount(variant: GameVariant): boolean {
+  if (variant === 'omaha_hilo' || variant === 'plo_double_board_bomb') return false;
+  const { family } = getVariantConfig(variant);
+  return family !== 'stud' && family !== 'draw' && family !== 'holdem';
+}
+
 export class VariantAdapter {
   private readonly config;
   private readonly studRules?: StudVariantRules;

@@ -1012,6 +1012,62 @@ describe('TournamentInstance', () => {
     });
   });
 
+  describe('FT は 7 人から（席数可変のバリアントのみ）', () => {
+    /** 10人2卓で開始し、レイト締切後に指定人数までバストさせる */
+    function bustDownTo(tournament: TournamentInstance, remaining: number): void {
+      startAndEnterNPlayers(tournament, 10);
+      expect(tournament.getTableCount()).toBe(2);
+      vi.advanceTimersByTime(10 * 60 * 1000);
+      for (let i = remaining; i < 10; i++) {
+        simulateBust(tournament, `player_${i}`, 300);
+      }
+      simulateHandSettled(
+        tournament,
+        Array.from({ length: remaining }, (_, i) => ({ odId: `player_${i}`, seatIndex: i, chips: 2000 }))
+      );
+    }
+
+    it('PLO は残り7人で 9 席の FT 1卓にまとまる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      bustDownTo(tournament, 7);
+
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      const table = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(table.maxPlayers).toBe(9);
+      expect(table.getPlayerCount()).toBe(7);
+    });
+
+    it('PLO は残り8人ではまだ FT にならない', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      bustDownTo(tournament, 8);
+
+      expect(tournament.getStatus()).toBe('running');
+      expect(tournament.getTableCount()).toBe(2);
+    });
+
+    it('DBBP は残り7人では FT にならず、6人で 6 席の FT になる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({
+        minPlayers: 2,
+        gameVariant: 'plo_double_board_bomb',
+      }));
+      bustDownTo(tournament, 7);
+      expect(tournament.getStatus()).toBe('running');
+      expect(tournament.getTableCount()).toBe(2);
+
+      simulateBust(tournament, 'player_6', 300);
+      simulateHandSettled(
+        tournament,
+        Array.from({ length: 6 }, (_, i) => ({ odId: `player_${i}`, seatIndex: i, chips: 2000 }))
+      );
+
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      const table = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(table.maxPlayers).toBe(6);
+    });
+  });
+
   // ============================================
   // G-2. ヘッズアップでのハンド開始テスト
   // ============================================
