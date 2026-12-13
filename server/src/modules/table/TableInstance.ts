@@ -335,15 +335,16 @@ export class TableInstance {
 
   /**
    * Handle player action.
-   * @param source 'manual' = プレイヤー本人の入力（タイムアウトペナルティをリセット）
-   *               'auto'   = タイムアウト/切断/離席による自動アクション（リセットしない）
+   * @param source 'manual'  = プレイヤー本人の入力（タイムアウトペナルティをリセット）
+   *               'auto'    = 切断/離席による自動アクション（リセットしない）
+   *               'timeout' = 持ち時間切れによる自動アクション（リセットしない）
    */
   public handleAction(
     odId: string,
     action: Action,
     amount: number,
     discardIndices?: number[],
-    source: 'manual' | 'auto' = 'manual',
+    source: 'manual' | 'auto' | 'timeout' = 'manual',
   ): boolean {
     if (!this.gameState || this.gameState.isHandComplete || this.isRunOutInProgress) {
       // クライアント-サーバー間のレース（連打・遅延到着）で頻発するため info レベル
@@ -367,6 +368,10 @@ export class TableInstance {
     const previousCardCount = this.gameState.communityCards.length;
     // オールインEV計算用: アクション前のオールイン状態を保存
     const hadAllInBefore = this.allInStreetCardCount !== null;
+    // ハンド履歴に思考時間を残すため、手番の開始時刻と履歴の位置を控えておく
+    const pending = this.actionController.getPendingAction();
+    const thinkMs = pending?.playerId === odId ? Date.now() - pending.requestedAt : null;
+    const historyIndex = this.gameState.handHistory.length;
 
     // アクションを処理
     const result = this.actionController.handleAction(
@@ -387,6 +392,12 @@ export class TableInstance {
     // 手動アクション成功 → 連続タイムアウトカウンタをリセット
     if (source === 'manual') {
       this.playerManager.resetConsecutiveTimeouts(seatIndex);
+    }
+
+    const recorded = result.gameState.handHistory[historyIndex];
+    if (recorded?.playerId === seatIndex) {
+      if (source === 'manual' && thinkMs !== null) recorded.thinkMs = thinkMs;
+      if (source === 'timeout') recorded.timedOut = true;
     }
 
     this.gameState = result.gameState;
@@ -1316,7 +1327,7 @@ export class TableInstance {
 
       // チェック可能ならチェック、フォールド可能ならフォールド、それ以外は最低コストアクション
       const defaultAction = this.getDefaultDisconnectAction(seatIndex);
-      const handled = this.handleAction(playerId, defaultAction.action, defaultAction.amount, defaultAction.discardIndices, 'auto');
+      const handled = this.handleAction(playerId, defaultAction.action, defaultAction.amount, defaultAction.discardIndices, 'timeout');
 
       if (!handled) {
         // handleAction が失敗した場合のリカバリー: 強制フォールドして進行
