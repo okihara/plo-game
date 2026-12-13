@@ -703,3 +703,50 @@ describe('determineBombPotWinner', () => {
     expect(p0Total + p1Total).toBe(1900);
   });
 });
+
+// ===== 9 席（トナメ FT） =====
+
+describe('9 席卓', () => {
+  /** 9 席のうち seat 4・6 を空席にした 7 人卓 */
+  function create7In9(): GameState {
+    const state = createBombPotGameState(1000, 9);
+    for (const i of [4, 6]) {
+      state.players[i].isSittingOut = true;
+      state.players[i].chips = 0;
+    }
+    state.ante = 100;
+    return state;
+  }
+
+  it('9 席分のプレイヤーが作られる', () => {
+    expect(createBombPotGameState(1000, 9).players).toHaveLength(9);
+  });
+
+  it('着席中の 7 人だけにホールカードとアンテが行き、ポジションも 7 人分付く', () => {
+    const after = startBombPotHand(create7In9());
+    const seated = after.players.filter(p => !p.isSittingOut);
+    expect(seated).toHaveLength(7);
+    for (const p of seated) {
+      expect(p.holeCards).toHaveLength(4);
+      expect(p.chips).toBe(900);
+    }
+    expect(after.players[4].holeCards).toHaveLength(0);
+    expect(after.players[6].holeCards).toHaveLength(0);
+    expect(after.pot).toBe(700);
+    expect(new Set(seated.map(p => p.position))).toEqual(
+      new Set(['BTN', 'SB', 'BB', 'UTG', 'UTG1', 'HJ', 'CO'])
+    );
+  });
+
+  it('ボタンは空席を飛ばし、seat 8 の次は seat 0 に回る', () => {
+    const state = create7In9();
+    state.dealerPosition = 3;
+    expect(startBombPotHand(state).dealerPosition).toBe(5);
+
+    state.dealerPosition = 8;
+    const after = startBombPotHand(state);
+    expect(after.dealerPosition).toBe(0);
+    // 最初に行動するのは SB（ボタンの次の着席者）
+    expect(after.currentPlayerIndex).toBe(1);
+  });
+});

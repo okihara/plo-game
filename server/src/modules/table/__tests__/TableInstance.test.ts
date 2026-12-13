@@ -194,6 +194,25 @@ describe('TableInstance - ハンド開始', () => {
     }
   });
 
+  it('canStartNextHand が false の間はハンドを始めず、true になれば始める', () => {
+    const io = createMockIO();
+    let canStart = false;
+    const table = new TableInstance(io, '1/2', false, {
+      gameMode: 'tournament',
+      lifecycleCallbacks: {
+        onPlayerBusted: vi.fn(() => true),
+        canStartNextHand: () => canStart,
+      },
+    });
+    seatNPlayers(table, 3);
+    table.triggerMaybeStartHand();
+    expect(table.isHandInProgress).toBe(false);
+
+    canStart = true;
+    table.triggerMaybeStartHand();
+    expect(table.isHandInProgress).toBe(true);
+  });
+
   it('2人では通常テーブルのハンドが開始されない', () => {
     const io = createMockIO();
     const table = new TableInstance(io, '1/2', false);

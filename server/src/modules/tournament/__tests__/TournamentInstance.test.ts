@@ -1046,10 +1046,54 @@ describe('TournamentInstance', () => {
       expect(tournament.getTableCount()).toBe(2);
     });
 
-    it('DBBP は残り7人では FT にならず、6人で 6 席の FT になる', () => {
+    it('FT 形成待ちの間は、ハンドを終えた卓で次のハンドを始めず、最後の卓が終わったら FT を作る', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      startAndEnterNPlayers(tournament, 10);
+      vi.advanceTimersByTime(10 * 60 * 1000);
+
+      const [tableA, tableB] = Array.from(((tournament as any).tables as Map<string, any>).values());
+      // A はハンド中、B はハンドを終えた状態で 3 人バスト → 残り 7 人
+      for (const t of [tableA, tableB]) t._isHandInProgress = false;
+      tableA._isHandInProgress = true;
+      for (let i = 7; i < 10; i++) {
+        simulateBust(tournament, `player_${i}`, 300);
+      }
+      (tournament as any).finalizeBustedPlayers();
+
+      // A がハンド中なので FT 形成は延期される
+      expect((tournament as any).pendingFinalTable).toBe(true);
+      expect(tournament.getTableCount()).toBe(2);
+
+      // 延期中、B は次のハンドを始めない
+      tableB.triggerMaybeStartHand();
+      expect(tableB.isHandInProgress).toBe(false);
+
+      // A のハンドが終わると FT が形成される
+      tableA._isHandInProgress = false;
+      (tournament as any).onHandPresentationComplete();
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      expect((tournament as any).pendingFinalTable).toBe(false);
+    });
+
+    it('DBBP も残り7人で 9 席の FT 1卓にまとまる', () => {
       const tournament = new TournamentInstance(io, createTestConfig({
         minPlayers: 2,
         gameVariant: 'plo_double_board_bomb',
+      }));
+      bustDownTo(tournament, 7);
+
+      expect(tournament.getStatus()).toBe('final_table');
+      expect(tournament.getTableCount()).toBe(1);
+      const table = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(table.maxPlayers).toBe(9);
+      expect(table.getPlayerCount()).toBe(7);
+    });
+
+    it('席数固定のバリアント（Omaha Hi-Lo）は残り7人では FT にならず、6人で 6 席の FT になる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({
+        minPlayers: 2,
+        gameVariant: 'omaha_hilo',
       }));
       bustDownTo(tournament, 7);
       expect(tournament.getStatus()).toBe('running');

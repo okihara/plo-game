@@ -45,8 +45,8 @@ describe('VariantAdapter - draw 系のブラインド', () => {
 });
 
 describe('supportsVariableSeatCount', () => {
-  it('gameEngine を使う PLO 系は席数可変', () => {
-    for (const v of ['plo', 'plo5', 'plo6', 'plo_hilo', 'big_o'] as const) {
+  it('gameEngine を使う PLO 系と DBBP は席数可変', () => {
+    for (const v of ['plo', 'plo5', 'plo6', 'plo_hilo', 'big_o', 'plo_double_board_bomb'] as const) {
       expect(supportsVariableSeatCount(v)).toBe(true);
       // 実際に 9 席の state が作れること
       expect(new VariantAdapter(v).createGameState(1000, 1, 2, 0, 9).players).toHaveLength(9);
@@ -54,7 +54,7 @@ describe('supportsVariableSeatCount', () => {
   });
 
   it('専用エンジンのバリアントは席数固定', () => {
-    for (const v of ['plo_double_board_bomb', 'omaha_hilo', 'stud', 'razz', 'stud_hilo', 'limit_holdem', 'limit_2-7_triple_draw', 'no_limit_2-7_single_draw'] as const) {
+    for (const v of ['omaha_hilo', 'stud', 'razz', 'stud_hilo', 'limit_holdem', 'limit_2-7_triple_draw', 'no_limit_2-7_single_draw'] as const) {
       expect(supportsVariableSeatCount(v)).toBe(false);
     }
   });

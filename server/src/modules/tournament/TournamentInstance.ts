@@ -679,6 +679,9 @@ export class TournamentInstance {
       onHandPresentationComplete: () => {
         this.onHandPresentationComplete();
       },
+      // FT 形成待ちの間は次のハンドを始めない。卓ごとに次のハンドへ進むと、
+      // 全卓が同時にハンド外になる瞬間が来ず FT 形成が延期され続けるため。
+      canStartNextHand: () => !this.pendingFinalTable,
     };
 
     const table = new TableInstance(this.io, blindsStr, false, {
