@@ -1076,6 +1076,32 @@ describe('TournamentInstance', () => {
       expect((tournament as any).pendingFinalTable).toBe(false);
     });
 
+    it('FT を作るとき、元の卓でバスト処理待ち（チップ 0）の人は移さず、元の卓のバスト処理に任せる', () => {
+      const tournament = new TournamentInstance(io, createTestConfig({ minPlayers: 2 }));
+      startAndEnterNPlayers(tournament, 10);
+      vi.advanceTimersByTime(10 * 60 * 1000);
+      for (let i = 7; i < 10; i++) {
+        simulateBust(tournament, `player_${i}`, 300);
+      }
+      // player_6 は元の卓でチップ 0 になったが、まだバスト処理されていない
+      const oldTableId = tournament.getPlayer('player_6')!.tableId!;
+      const oldTable = ((tournament as any).tables as Map<string, any>).get(oldTableId);
+      const realGetChips = oldTable.getPlayerChips.bind(oldTable);
+      vi.spyOn(oldTable, 'getPlayerChips').mockImplementation(
+        (odId: unknown) => (odId === 'player_6' ? 0 : realGetChips(odId))
+      );
+      // 卓をまたいだ処理順を再現するため、バスト確定前に直接 FT を作る
+      for (const t of ((tournament as any).tables as Map<string, any>).values()) t._isHandInProgress = false;
+      (tournament as any).formFinalTable();
+
+      expect(tournament.getTableCount()).toBe(1);
+      const finalTable = Array.from(((tournament as any).tables as Map<string, any>).values())[0];
+      expect(finalTable.getPlayerChips('player_6')).toBeNull();
+      expect(finalTable.getPlayerCount()).toBe(6);
+      // 元の卓には残っており、元の卓のバスト処理で飛べる
+      expect(realGetChips('player_6')).not.toBeNull();
+    });
+
     it('DBBP も残り7人で 9 席の FT 1卓にまとまる', () => {
       const tournament = new TournamentInstance(io, createTestConfig({
         minPlayers: 2,

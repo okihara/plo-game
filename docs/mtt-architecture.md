@@ -162,7 +162,7 @@ TableBalancer.initialAssignment(playerIds, playersPerTable)
 ```
 条件: remaining ≤ FT人数 && tables.size > 1（レイト登録締切後）
   FT人数: 席数可変のバリアント（PLO / PLO5 / PLO8 など gameEngine 系と DBBP）は FINAL_TABLE_MAX_PLAYERS = 7、
-          それ以外（Omaha Hi-Lo・Stud・Draw など席数固定の専用エンジン）は PLAYERS_PER_TABLE = 6
+          それ以外（PLO6〔9 席に 8 人だとデッキが足りない〕・Omaha Hi-Lo・Stud・Draw など）は PLAYERS_PER_TABLE = 6
 
 処理:
   1. 新テーブル作成（席数可変のバリアントは FINAL_TABLE_SEAT_COUNT = 9 席。クライアントの席配置が 6 / 9 席のみのため）

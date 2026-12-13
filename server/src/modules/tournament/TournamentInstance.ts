@@ -1168,6 +1168,10 @@ export class TournamentInstance {
         const oldTable = this.tables.get(player.tableId);
         if (oldTable && oldTable.id !== finalTable.id) {
           const chips = oldTable.getPlayerChips(player.odId) ?? player.chips;
+          // チップ 0 は元の卓のバスト処理待ち（ハンド終了から結果表示が終わるまでの間）。
+          // 移すと元の卓の席が空いてバスト処理から漏れ、FT のハンドに配られてしまうため、
+          // 元の卓に残して元の卓のバスト処理に任せる（movePlayer と同じ扱い）。
+          if (chips === 0) continue;
           const handsSinceBlind = oldTable.getHandsSinceBlind(player.odId);
           oldTable.unseatPlayer(player.odId);
           this.untrackPlayerFromTable(player.odId, player.tableId);

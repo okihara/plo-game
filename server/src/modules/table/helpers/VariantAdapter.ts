@@ -30,11 +30,14 @@ function getStudRules(variant: GameVariant): StudVariantRules {
 }
 
 /**
- * 席数可変（7〜9 席）に対応するエンジンか。
+ * 9 席卓で遊べるバリアントか（トナメの FT を 9 席で作るかの判定に使う）。
  * gameEngine（PLO 系）と bombPotEngine（DBBP）が対応し、それ以外の専用エンジンは 6 席固定。
+ * PLO6 はエンジンは対応するが、9 席卓に 8 人座るとデッキが足りないため除く。
  */
 export function supportsVariableSeatCount(variant: GameVariant): boolean {
   if (variant === 'omaha_hilo') return false;
+  // PLO6 は 8 人 × 6 枚 + ボード 5 枚 = 53 枚でデッキが足りない（9 席卓に 8 人座りうる）
+  if (variant === 'plo6') return false;
   const { family } = getVariantConfig(variant);
   return family !== 'stud' && family !== 'draw' && family !== 'holdem';
 }
