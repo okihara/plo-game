@@ -42,6 +42,8 @@ export function usePlayerStats(
   const [badges, setBadges] = useState<DisplayBadge[]>([]);
   const [profitHistory, setProfitHistory] = useState<ProfitHistoryPoint[]>([]);
   const [profitTotalHands, setProfitTotalHands] = useState<number | undefined>(undefined);
+  const [privateProfitHistory, setPrivateProfitHistory] = useState<ProfitHistoryPoint[]>([]);
+  const [privateProfitTotalHands, setPrivateProfitTotalHands] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -81,8 +83,17 @@ export function usePlayerStats(
       .then(data => {
         if (data?.privateStats) setPrivateStats(data.privateStats);
         if (data?.privateHud) setPrivateHud(data.privateHud);
+        // プライベート卓で遊んだ人だけ収支推移も取る
+        if (!data?.privateStats || !withProfitHistory) return;
+        return fetch(`${API_BASE}/api/stats/${userId}/profit-history?scope=private`, { credentials: 'include' })
+          .then(res => res.ok ? res.json() : null)
+          .catch(() => null)
+          .then(historyData => {
+            if (historyData?.points) setPrivateProfitHistory(historyData.points);
+            if (typeof historyData?.totalHands === 'number') setPrivateProfitTotalHands(historyData.totalHands);
+          });
       });
-  }, [userId, withPrivateStats]);
+  }, [userId, withPrivateStats, withProfitHistory]);
 
-  return { loading, stats, tournamentStats, privateStats, tournamentHud, privateHud, badges, profitHistory, profitTotalHands };
+  return { loading, stats, tournamentStats, privateStats, tournamentHud, privateHud, badges, profitHistory, profitTotalHands, privateProfitHistory, privateProfitTotalHands };
 }
