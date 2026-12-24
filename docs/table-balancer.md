@@ -58,7 +58,7 @@
 
 - **通常の卓間バランス**  
   `handlePhaseTransition` のうち、優勝確定・ヘッズアップ・**ファイナルテーブル形成条件**に当てはまらない場合、`checkAndExecuteBalance()` を呼ぶ。  
-  ファイナルテーブルは「残り人数が `PLAYERS_PER_TABLE` 以下かつ卓が複数」など別条件で `scheduleFormFinalTable` が優先され、**卓の寄せ集めはバランサーではなく `formFinalTable` 側**で行う。
+  ファイナルテーブルは「残り人数が FT 人数（席数可変のバリアントは `FINAL_TABLE_MAX_PLAYERS = 7`、それ以外は `PLAYERS_PER_TABLE`）以下かつ卓が複数」など別条件で `scheduleFormFinalTable` が優先され、**卓の寄せ集めはバランサーではなく `formFinalTable` 側**で行う。
 
 - **遅刻登録**  
   `lateRegister` で空きのある卓（人数が少ない卓優先）に着席したあと、`checkAndExecuteBalance()` を呼び、新規卓追加で偏りが出た場合に抑える。

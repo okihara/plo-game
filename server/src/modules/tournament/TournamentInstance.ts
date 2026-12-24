@@ -20,12 +20,15 @@ import { computeBubbleFactors, rankStandings, type PlayerProfile } from '@plo/sh
 import { maskName } from '../../shared/utils.js';
 import {
   BUBBLE_FACTOR_PLAYER_THRESHOLD,
+  FINAL_TABLE_MAX_PLAYERS,
+  FINAL_TABLE_SEAT_COUNT,
   PLAYERS_PER_TABLE,
   STANDINGS_CACHE_MS,
   TOURNAMENT_DISCONNECT_GRACE_MS,
 } from './constants.js';
 import { TABLE_CONSTANTS } from '../table/constants.js';
 import { TableHudTracker } from '../table/helpers/TableHudTracker.js';
+import { supportsVariableSeatCount } from '../table/helpers/VariantAdapter.js';
 import { loadTournamentHud } from '../stats/hudLoader.js';
 
 /**
@@ -656,7 +659,7 @@ export class TournamentInstance {
   // Private: Table Management
   // ============================================
 
-  private createTournamentTable(): TableInstance {
+  private createTournamentTable(maxPlayers?: number): TableInstance {
     const currentLevel = this.blindScheduler.getCurrentLevel();
     const blindsStr = formatBlindsStr(currentLevel);
 
@@ -676,6 +679,9 @@ export class TournamentInstance {
       onHandPresentationComplete: () => {
         this.onHandPresentationComplete();
       },
+      // FT 形成待ちの間は次のハンドを始めない。卓ごとに次のハンドへ進むと、
+      // 全卓が同時にハンド外になる瞬間が来ず FT 形成が延期され続けるため。
+      canStartNextHand: () => !this.pendingFinalTable,
     };
 
     const table = new TableInstance(this.io, blindsStr, false, {
@@ -684,6 +690,7 @@ export class TournamentInstance {
       tournamentId: this.id,
       variant: this.config.gameVariant,
       hudTracker: this.hudTracker,
+      maxPlayers,
     });
 
     this.tables.set(table.id, table);
@@ -924,7 +931,7 @@ export class TournamentInstance {
         if (table) table.setMinPlayersToStart(2);
         this.broadcastTournamentState();
       }
-    } else if (remaining <= PLAYERS_PER_TABLE && this.tables.size > 1) {
+    } else if (remaining <= this.getFinalTableMaxPlayers() && this.tables.size > 1) {
       // レイト登録中はFT形成を保留し、空き席を維持するためバランス調整のみ走らせる
       // （checkAndExecuteBalance 側で maxTotalForBreak=5 が指定され、5人以下のときだけ統合される）。
       // 締切後は onBlindLevelUp で改めてFT形成判定が走る。
@@ -960,11 +967,11 @@ export class TournamentInstance {
     console.log(`[Tournament ${this.id}] Blind level up: ${blindsStr}`);
 
     // レイト登録締切後、既にFT形成条件を満たしていれば形成する
-    // (バスト等で残り <= PLAYERS_PER_TABLE になっても登録中は handlePhaseTransition で
+    // (バスト等で残り <= FT人数 になっても登録中は handlePhaseTransition で
     //  スキップされるため、ここで catch-up する)
     if (!this.isRegistrationOpen()) {
       const remaining = this.getPlayersRemaining();
-      if (remaining <= PLAYERS_PER_TABLE && this.tables.size > 1) {
+      if (remaining <= this.getFinalTableMaxPlayers() && this.tables.size > 1) {
         this.scheduleFormFinalTable();
       }
     }
@@ -1111,6 +1118,16 @@ export class TournamentInstance {
 
   private pendingFinalTable = false;
 
+  /** 残りがこの人数以下で FT にまとめる。席数可変でないバリアント（DBBP 等）は 6 人のまま */
+  private getFinalTableMaxPlayers(): number {
+    return supportsVariableSeatCount(this.config.gameVariant) ? FINAL_TABLE_MAX_PLAYERS : PLAYERS_PER_TABLE;
+  }
+
+  /** FT 卓の席数。undefined なら通常の卓と同じ（6 席） */
+  private getFinalTableSeatCount(): number | undefined {
+    return supportsVariableSeatCount(this.config.gameVariant) ? FINAL_TABLE_SEAT_COUNT : undefined;
+  }
+
   /**
    * ファイナルテーブル形成をスケジュール。
    * ハンド中のテーブルがあれば結果表示完了後に再試行する。
@@ -1130,7 +1147,7 @@ export class TournamentInstance {
     this.status = 'final_table';
 
     const remaining = this.getPlayersRemaining();
-    if (remaining <= PLAYERS_PER_TABLE && this.tables.size <= 1) {
+    if (remaining <= this.getFinalTableMaxPlayers() && this.tables.size <= 1) {
       // 既に1テーブルなら何もしない
       this.io.to(this.roomName).emit('tournament:final_table', {
         tableId: Array.from(this.tables.keys())[0],
@@ -1140,7 +1157,7 @@ export class TournamentInstance {
     }
 
     // 新しいファイナルテーブルを作成
-    const finalTable = this.createTournamentTable();
+    const finalTable = this.createTournamentTable(this.getFinalTableSeatCount());
 
     // 全プレイヤーを移動
     const playingPlayers = Array.from(this.players.values())
@@ -1151,6 +1168,10 @@ export class TournamentInstance {
         const oldTable = this.tables.get(player.tableId);
         if (oldTable && oldTable.id !== finalTable.id) {
           const chips = oldTable.getPlayerChips(player.odId) ?? player.chips;
+          // チップ 0 は元の卓のバスト処理待ち（ハンド終了から結果表示が終わるまでの間）。
+          // 移すと元の卓の席が空いてバスト処理から漏れ、FT のハンドに配られてしまうため、
+          // 元の卓に残して元の卓のバスト処理に任せる（movePlayer と同じ扱い）。
+          if (chips === 0) continue;
           const handsSinceBlind = oldTable.getHandsSinceBlind(player.odId);
           oldTable.unseatPlayer(player.odId);
           this.untrackPlayerFromTable(player.odId, player.tableId);

@@ -29,6 +29,19 @@ function getStudRules(variant: GameVariant): StudVariantRules {
   }
 }
 
+/**
+ * 9 席卓で遊べるバリアントか（トナメの FT を 9 席で作るかの判定に使う）。
+ * gameEngine（PLO 系）と bombPotEngine（DBBP）が対応し、それ以外の専用エンジンは 6 席固定。
+ * PLO6 はエンジンは対応するが、9 席卓に 8 人座るとデッキが足りないため除く。
+ */
+export function supportsVariableSeatCount(variant: GameVariant): boolean {
+  if (variant === 'omaha_hilo') return false;
+  // PLO6 は 8 人 × 6 枚 + ボード 5 枚 = 53 枚でデッキが足りない（9 席卓に 8 人座りうる）
+  if (variant === 'plo6') return false;
+  const { family } = getVariantConfig(variant);
+  return family !== 'stud' && family !== 'draw' && family !== 'holdem';
+}
+
 export class VariantAdapter {
   private readonly config;
   private readonly studRules?: StudVariantRules;
@@ -51,7 +64,7 @@ export class VariantAdapter {
     // plo_double_board_bomb は family === 'omaha' だが専用エンジン。
     // SB/BB は投稿せず全員アンテのみ。blind level の ante フィールドを直接使う。
     if (this.variant === 'plo_double_board_bomb') {
-      const state = createBombPotGameState(buyInChips);
+      const state = createBombPotGameState(buyInChips, maxPlayers);
       state.smallBlind = smallBlind;
       state.bigBlind = bigBlind;
       state.ante = ante;
@@ -83,7 +96,7 @@ export class VariantAdapter {
         // PLO / PLO5 はどちらも createInitialGameState を経由する。
         // 配布枚数は startNewHand 内で variant.holeCardCount から動的に決まるため、
         // ここで variant を正しく設定しておく必要がある（デフォルトは 'plo'）。
-        // 席数可変（9-max プライベート卓）に対応するのは PLO/PLO5 エンジンのみ
+        // 席数可変（9-max プライベート卓・トナメ FT）に対応するのは gameEngine と bombPotEngine のみ
         const state = createInitialGameState(buyInChips, maxPlayers);
         state.variant = this.variant;
         state.smallBlind = smallBlind;

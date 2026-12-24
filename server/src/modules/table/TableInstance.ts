@@ -1100,6 +1100,7 @@ export class TableInstance {
     if (maintenanceService.isMaintenanceActive()) return;
     // ポーズ中は次のハンドを始めない（解除時に doResume から再度呼ばれる）
     if (this.paused) return;
+    if (this.lifecycleCallbacks.canStartNextHand?.() === false) return;
 
     const playerCount = this.getPlayerCount();
     if (playerCount < this.minPlayersToStart) return;

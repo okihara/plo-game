@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { VariantAdapter } from '../VariantAdapter.js';
+import { VariantAdapter, supportsVariableSeatCount } from '../VariantAdapter.js';
 import { startDrawHand, getDrawValidActions } from '../../../../shared/logic/drawEngine.js';
 
 // =========================================================================
@@ -41,5 +41,21 @@ describe('VariantAdapter - draw 系のブラインド', () => {
 
     expect(state.smallBlind).toBe(200);
     expect(state.bigBlind).toBe(400); // SB×2 を維持（引数の 999 は無視）
+  });
+});
+
+describe('supportsVariableSeatCount', () => {
+  it('gameEngine を使う PLO 系と DBBP は席数可変', () => {
+    for (const v of ['plo', 'plo5', 'plo_hilo', 'big_o', 'plo_double_board_bomb'] as const) {
+      expect(supportsVariableSeatCount(v)).toBe(true);
+      // 実際に 9 席の state が作れること
+      expect(new VariantAdapter(v).createGameState(1000, 1, 2, 0, 9).players).toHaveLength(9);
+    }
+  });
+
+  it('専用エンジンのバリアントは席数固定', () => {
+    for (const v of ['plo6', 'omaha_hilo', 'stud', 'razz', 'stud_hilo', 'limit_holdem', 'limit_2-7_triple_draw', 'no_limit_2-7_single_draw'] as const) {
+      expect(supportsVariableSeatCount(v)).toBe(false);
+    }
   });
 });

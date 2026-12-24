@@ -47,7 +47,7 @@ src/
 ```
 waiting ──[start()]──→ running
                                         │
-                          [残り ≤ PLAYERS_PER_TABLE] → final_table
+                          [残り ≤ FT人数] → final_table
                                         │
                                [残り = 2] → heads_up
                                         │
@@ -160,16 +160,18 @@ TableBalancer.initialAssignment(playerIds, playersPerTable)
 ### ファイナルテーブル形成
 
 ```
-条件: remaining ≤ PLAYERS_PER_TABLE && tables.size > 1
+条件: remaining ≤ FT人数 && tables.size > 1（レイト登録締切後）
+  FT人数: 席数可変のバリアント（PLO / PLO5 / PLO8 など gameEngine 系と DBBP）は FINAL_TABLE_MAX_PLAYERS = 7、
+          それ以外（PLO6〔9 席に 8 人だとデッキが足りない〕・Omaha Hi-Lo・Stud・Draw など）は PLAYERS_PER_TABLE = 6
 
 処理:
-  1. 新テーブル作成
+  1. 新テーブル作成（席数可変のバリアントは FINAL_TABLE_SEAT_COUNT = 9 席。クライアントの席配置が 6 / 9 席のみのため）
   2. 全プレイヤーを旧テーブルから離席 → 新テーブルに着席
   3. 旧テーブル削除
   4. 'tournament:final_table' 送信
 ```
 
-ハンド中のテーブルがある場合は `pendingFinalTable = true` で遅延し、`onHandSettled` で再試行。
+ハンド中のテーブルがある場合は `pendingFinalTable = true` で遅延し、ハンド結果の表示が終わったとき（`onHandPresentationComplete`）に再試行する。遅延中はハンドを終えた卓で次のハンドを始めない（`canStartNextHand`）。卓ごとに次のハンドへ進むと、全卓が同時にハンド外になる瞬間が来ず、形成が延期され続けるため。
 
 ---
 
@@ -205,7 +207,7 @@ onHandSettled()
 ```
 remaining ≤ 1  → completeTournament()
 remaining = 2  → status = 'heads_up'
-remaining ≤ PLAYERS_PER_TABLE && tables > 1 → formFinalTable()
+remaining ≤ FT人数 && tables > 1 → formFinalTable()
 それ以外       → checkAndExecuteBalance()
 ```
 
@@ -362,6 +364,8 @@ cd server && BOT_COUNT=9 NO_DELAY=true npm run bot:tournament
 
 ```typescript
 PLAYERS_PER_TABLE = 6
+FINAL_TABLE_MAX_PLAYERS = 7  // 席数可変のバリアントのみ
+FINAL_TABLE_SEAT_COUNT = 9
 TOURNAMENT_DISCONNECT_GRACE_MS = 120000  // 2 分
 DEFAULT_BUY_IN = 100
 DEFAULT_STARTING_CHIPS = 1500
