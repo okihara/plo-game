@@ -61,11 +61,18 @@ export function ProfilePopup({
   onLabelRemove,
   defaultMode = 'cash',
 }: ProfilePopupProps) {
-  const { loading, stats, tournamentStats, privateStats, tournamentHud, privateHud, badges, profitHistory, profitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf, withPrivateStats: true });
+  const { loading, stats, tournamentStats, privateStats, tournamentHud, privateHud, badges, profitHistory, profitTotalHands, privateProfitHistory, privateProfitTotalHands } = usePlayerStats(userId, { withProfitHistory: isSelf, withPrivateStats: true });
   const [mode, setMode] = useState<StatsMode>(defaultMode);
   const statsByMode: Record<StatsMode, typeof stats> = { cash: stats, tournament: tournamentStats, private: privateStats };
   // 卓内 HUD と同じ項目。キャッシュは集計列がまだ無いので出さない
   const hudByMode: Record<StatsMode, typeof tournamentHud> = { cash: null, tournament: tournamentHud, private: privateHud };
+  // 収支グラフは本人のキャッシュとプライベートだけ（トナメはハンド単位の収支が意味を持たないので出さない）
+  const profitByMode: Record<StatsMode, { points: typeof profitHistory; totalHands: number | undefined } | null> = {
+    cash: { points: profitHistory, totalHands: profitTotalHands },
+    tournament: null,
+    private: { points: privateProfitHistory, totalHands: privateProfitTotalHands },
+  };
+  const profit = isSelf ? profitByMode[mode] : null;
   // プライベート卓で遊んだことのある人だけ「プライベート」タブを出す
   const modes: StatsMode[] = privateStats ? ['cash', 'tournament', 'private'] : ['cash', 'tournament'];
   const [activeBadge, setActiveBadge] = useState<string | null>(null);
@@ -320,10 +327,10 @@ export function ProfilePopup({
             </div>
           )}
 
-          {/* Profit Chart (self only, cash mode only) */}
-          {isSelf && mode === 'cash' && !loading && profitHistory.length >= 2 && (
+          {/* Profit Chart */}
+          {profit && !loading && profit.points.length >= 2 && (
             <div className="bg-white rounded-[3cqw] p-[2.5cqw] mt-[3cqw] border border-cream-200/90 shadow-[0_2px_8px_rgba(139,126,106,0.12)]">
-              <ProfitChart points={profitHistory} totalHands={profitTotalHands} />
+              <ProfitChart points={profit.points} totalHands={profit.totalHands} />
             </div>
           )}
 

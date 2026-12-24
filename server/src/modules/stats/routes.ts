@@ -5,7 +5,7 @@ import type { PlayerStats } from './computeStats.js';
 import { maskName } from '../../shared/utils.js';
 import { getUserBadges, groupBadgesForDisplay } from '../badges/badgeService.js';
 import { buildProfitHistoryPoints } from './profitHistory.js';
-import { loadCashProfitHistoryRows } from './profitHistoryRows.js';
+import { loadCashProfitHistoryRows, loadPrivateProfitHistoryRows } from './profitHistoryRows.js';
 import { loadPrivateStats } from './privateStats.js';
 import { hudFromCacheFields } from './hudCacheFields.js';
 
@@ -102,6 +102,13 @@ export async function statsRoutes(fastify: FastifyInstance) {
   // 収支推移データ（グラフ用）
   fastify.get('/:userId/profit-history', async (request: FastifyRequest) => {
     const { userId } = request.params as { userId: string };
+    const { scope } = request.query as { scope?: string };
+
+    // プライベート卓は履歴の allInEVProfit をそのまま使う（スタッツキャッシュを持たないので補正しない）
+    if (scope === 'private') {
+      const rows = await loadPrivateProfitHistoryRows(userId);
+      return buildProfitHistoryPoints(rows, 0, PROFIT_HISTORY_MAX_POINTS);
+    }
 
     const [rows, cache] = await Promise.all([
       loadCashProfitHistoryRows(userId),
