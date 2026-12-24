@@ -52,39 +52,33 @@ export class TournamentManager {
    */
   private async persistTournamentResults(tournamentId: string, results: TournamentResult[], prizePool: number): Promise<void> {
     await prisma.$transaction(async (tx) => {
-      // 1. 入賞者への賞金支払い
-      for (const result of results) {
-        if (result.prize > 0) {
-          await tx.bankroll.update({
-            where: { userId: result.odId },
-            data: { balance: { increment: result.prize } },
-          });
-          await tx.transaction.create({
-            data: {
-              userId: result.odId,
-              type: 'TOURNAMENT_PRIZE',
-              amount: result.prize,
-            },
-          });
-        }
+      // 1. 結果レコード保存
+      // 二重実行時は (tournamentId, userId) のユニーク制約違反で全体がロールバックされ、賞金は二重に払われない
+      await tx.tournamentResult.createMany({
+        data: results.map(r => ({
+          tournamentId,
+          userId: r.odId,
+          position: r.position,
+          prize: r.prize,
+          reentries: r.reentries,
+        })),
+      });
 
-        // 2. 結果レコード保存
-        await tx.tournamentResult.upsert({
-          where: { tournamentId_userId: { tournamentId, userId: result.odId } },
-          create: {
-            tournamentId,
-            userId: result.odId,
-            position: result.position,
-            prize: result.prize,
-            reentries: result.reentries,
-          },
-          update: {
-            position: result.position,
-            prize: result.prize,
-            reentries: result.reentries,
-          },
+      // 2. 入賞者への賞金支払い
+      const paid = results.filter(r => r.prize > 0);
+      for (const r of paid) {
+        await tx.bankroll.update({
+          where: { userId: r.odId },
+          data: { balance: { increment: r.prize } },
         });
       }
+      await tx.transaction.createMany({
+        data: paid.map(r => ({
+          userId: r.odId,
+          type: 'TOURNAMENT_PRIZE' as const,
+          amount: r.prize,
+        })),
+      });
 
       // 3. トーナメントステータス更新
       await tx.tournament.update({
@@ -95,7 +89,7 @@ export class TournamentManager {
           prizePool,
         },
       });
-    });
+    }, { timeout: 30_000 }); // 既定の5秒では大人数のときに P2028 で失敗し得る
 
     console.log(`[TournamentManager] Results persisted for tournament ${tournamentId}: ${results.length} entries`);
 

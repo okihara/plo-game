@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Server } from 'socket.io';
 import { TournamentManager } from '../TournamentManager.js';
 import { TournamentConfig, BlindLevel } from '../types.js';
+import { prisma } from '../../../config/database.js';
 
 // ============================================
 // モック設定
@@ -195,6 +196,38 @@ describe('TournamentManager', () => {
       expect(manager.getPlayerTournament('p1')).toBeUndefined();
       expect(manager.getPlayerTournament('p2')).toBeUndefined();
       expect(manager.getPlayerTournament('p3')).toBe('t2'); // 他は影響なし
+    });
+
+    it('全員の結果を一括保存し、入賞者にだけ賞金を支払う', async () => {
+      const tx = {
+        tournamentResult: { createMany: vi.fn() },
+        bankroll: { update: vi.fn() },
+        transaction: { createMany: vi.fn() },
+        tournament: { update: vi.fn() },
+      };
+      vi.mocked(prisma.$transaction).mockImplementationOnce(async (fn: any) => fn(tx));
+      const tournament = manager.createTournament(createTestConfig('t1'));
+
+      tournament.onTournamentComplete?.('t1', [
+        { odId: 'p1', name: 'P1', position: 1, prize: 200, reentries: 1, avatarUrl: null },
+        { odId: 'p2', name: 'P2', position: 2, prize: 0, reentries: 0, avatarUrl: null },
+      ]);
+      await vi.waitFor(() => expect(tx.tournament.update).toHaveBeenCalled());
+
+      expect(tx.tournamentResult.createMany).toHaveBeenCalledWith({
+        data: [
+          { tournamentId: 't1', userId: 'p1', position: 1, prize: 200, reentries: 1 },
+          { tournamentId: 't1', userId: 'p2', position: 2, prize: 0, reentries: 0 },
+        ],
+      });
+      expect(tx.bankroll.update).toHaveBeenCalledTimes(1);
+      expect(tx.bankroll.update).toHaveBeenCalledWith({
+        where: { userId: 'p1' },
+        data: { balance: { increment: 200 } },
+      });
+      expect(tx.transaction.createMany).toHaveBeenCalledWith({
+        data: [{ userId: 'p1', type: 'TOURNAMENT_PRIZE', amount: 200 }],
+      });
     });
   });
 });
