@@ -8,7 +8,7 @@
  * 新しい行ほど本体もディスクから読むことになる。
  *
  * 読み書きはブロックしないが、実行中はディスク負荷が上がるため、人の少ない時間に実行する。
- * スキーマと設定は変更しない。途中で止めてもデータは壊れず、もう一度実行すればよい。
+ * スキーマと設定は変更しない。Ctrl-C で止められる。途中で止めてもデータは壊れず、もう一度実行すればよい。
  * 本番で --apply する前に、Railway で Postgres のバックアップを取る。
  *
  * 実行:
@@ -91,11 +91,14 @@ async function main() {
   await prisma.$executeRawUnsafe('SET statement_timeout = 0');
   // 自動 VACUUM と同じ間隔で休みを入れ、プレイ中のクエリへの影響を抑える
   await prisma.$executeRawUnsafe('SET vacuum_cost_delay = 2');
+  // 既定ではスクリプトを止めてもサーバー側の VACUUM が続くため、接続が切れたら10秒以内に中止させる
+  await prisma.$executeRawUnsafe("SET client_connection_check_interval = '10s'");
 
   const started = Date.now();
   console.log(`\n▶ VACUUM (ANALYZE) ${TABLE} を実行中...`);
   // TRUNCATE false: 末尾の空きページを返す処理だけは短い排他ロックを取るため行わない
-  await prisma.$executeRawUnsafe(`VACUUM (ANALYZE, TRUNCATE false) "${TABLE}"`);
+  // PARALLEL 0: 並列処理は共有メモリ（/dev/shm）を使い、本番では不足のエラー（53100）が出ているため行わない
+  await prisma.$executeRawUnsafe(`VACUUM (ANALYZE, TRUNCATE false, PARALLEL 0) "${TABLE}"`);
   console.log(`  完了 (${Math.round((Date.now() - started) / 1000)}s)\n`);
 
   printState('実行後の状態', await readState());
