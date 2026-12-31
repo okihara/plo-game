@@ -53,7 +53,7 @@ plo-game（BabyPLO）の毎日トナメ **開催告知** ツイート下書き�
 - 通常PLO日（月・火・木）はバリアントに特別に触れなくてもOK（触れる場合は「通常のPLO」程度）
 - 水曜の `PLO8`、土曜の `5-Card`、日曜の `Double Boards Bomb Pot` は**必ず明記**（普段と違うバリアントなので集客の核）
 - 金曜は **Amazonギフト券特典**を必ず本文に入れる（バリアントは通常PLO）
-- `weeklySchedule.ts` の `DATE_PLANS` に載っている日は、曜日表ではなくそのプランに従う。画像も曜日ではなくバリアントで選び、対応する画像が無い種目（Big-O など）は画像なしで投稿する
+- `weeklySchedule.ts` の `DATE_PLANS` に載っている日は、曜日表ではなくそのプランに従う。画像も曜日ではなくバリアントで選び、対応する画像が無い種目は画像なしで投稿する
 
 ### シーズン（RPランキング）
 
@@ -206,7 +206,7 @@ https://discord.gg/Q3Gsfexgm5
 1. **本文をファイルに書き出す**（scratchpad など。コマンドライン引数に本文を載せない）
 2. **添付画像を選ぶ**: `server/src/modules/tweet/assets/` にバリアント別の告知画像がある。`announceImage.ts` の解決順に合わせる:
    - 金曜 → `friday_plo4.jpeg`（Happy Friday 版）
-   - 通常PLO → `plo4.jpeg` / PLO8 → `plo8_hi_lo.jpeg` / 5-Card → `plo5_5card.jpeg` / Bomb Pot → `double_boards_bombpot.jpeg`
+   - 通常PLO → `plo4.jpeg` / PLO8 → `plo8_hi_lo.jpeg` / 5-Card → `plo5_5card.jpeg` / 6-Card → `plo6_6card.jpeg` / Big-O → `big_o.jpeg` / Bomb Pot → `double_boards_bombpot.jpeg`
    - 画像は Read で一度中身を確認してから添付する（曜日・内容の食い違い防止）
 3. **ドライラン → 実投稿**:
 

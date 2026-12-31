@@ -30,6 +30,8 @@ function variantBasename(variant: string): string | null {
       return 'plo8_hi_lo';
     case 'plo_double_board_bomb':
       return 'double_boards_bombpot';
+    case 'big_o':
+      return 'big_o';
     default:
       return null;
   }
