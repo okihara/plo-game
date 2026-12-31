@@ -49,12 +49,12 @@ const DATE_PLANS: Record<string, DailyTournamentPlan> = {
   // シーズン5開始（1/4）前のエキシビジョン。RP 対象外
   '2027-1-1': {
     ...BASE_PLAN,
-    gameVariant: 'plo_double_board_bomb',
-    nameLabel: 'Exhibition DBBP',
+    gameVariant: 'big_o',
+    nameLabel: 'Exhibition Big-O',
     specialNote: WEEKLY_PLANS[5].specialNote,
   },
-  '2027-1-2': { ...BASE_PLAN, gameVariant: 'big_o', nameLabel: 'Exhibition Big-O' },
-  '2027-1-3': { ...BASE_PLAN, gameVariant: 'plo_hilo', nameLabel: 'Exhibition PLO8' },
+  '2027-1-2': { ...BASE_PLAN, gameVariant: 'plo_hilo', nameLabel: 'Exhibition PLO8' },
+  '2027-1-3': { ...BASE_PLAN, gameVariant: 'plo_double_board_bomb', nameLabel: 'Exhibition DBBP' },
 };
 
 /** その日のプラン。特定日の上書きがあればそれを、無ければ曜日プランを返す */
