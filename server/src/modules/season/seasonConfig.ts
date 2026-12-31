@@ -49,8 +49,10 @@ export const SEASON_4: SeasonConfig = {
 export const SEASON_5: SeasonConfig = {
   id: 5,
   name: 'シーズン５',
-  label: '2027 1/1 -',
-  start: new Date('2027-01-01T00:00:00+09:00'),
+  label: '2027 1/4 -',
+  // 1/1〜1/3 はエキシビジョン（RP対象外）。1/3 のトナメが日付を跨いで完了しても
+  // 集計に入らないよう、開始を正午にしている。
+  start: new Date('2027-01-04T12:00:00+09:00'),
   // end は未定。確定するまでの暫定値（この日付までの完了トナメを集計対象に含める）。
   end: new Date('2027-02-28T23:59:59.999+09:00'),
 };

@@ -7,6 +7,7 @@
  */
 import type { GameVariant } from '@plo/shared';
 import type { BlindStructureId } from './constants.js';
+import type { JstParts } from '../../shared/timeJst.js';
 
 export interface DailyTournamentPlan {
   gameVariant: GameVariant;
@@ -41,6 +42,24 @@ export function planForWeekday(jstWeekday: number): DailyTournamentPlan {
   const plan = WEEKLY_PLANS[jstWeekday];
   if (!plan) throw new Error(`invalid weekday: ${jstWeekday}`);
   return plan;
+}
+
+/** 曜日プランを上書きする特定日のプラン。キーは JST の 'YYYY-M-D' */
+const DATE_PLANS: Record<string, DailyTournamentPlan> = {
+  // シーズン5開始（1/4）前のエキシビジョン。RP 対象外
+  '2027-1-1': {
+    ...BASE_PLAN,
+    gameVariant: 'plo_double_board_bomb',
+    nameLabel: 'Exhibition DBBP',
+    specialNote: WEEKLY_PLANS[5].specialNote,
+  },
+  '2027-1-2': { ...BASE_PLAN, gameVariant: 'big_o', nameLabel: 'Exhibition Big-O' },
+  '2027-1-3': { ...BASE_PLAN, gameVariant: 'plo_hilo', nameLabel: 'Exhibition PLO8' },
+};
+
+/** その日のプラン。特定日の上書きがあればそれを、無ければ曜日プランを返す */
+export function planForDate(jst: Pick<JstParts, 'year' | 'month' | 'day' | 'weekday'>): DailyTournamentPlan {
+  return DATE_PLANS[`${jst.year}-${jst.month}-${jst.day}`] ?? planForWeekday(jst.weekday);
 }
 
 /** 本番の既存トナメと同じ `BabyPLO <label> M/D` 形式（月日はゼロ埋めしない） */
