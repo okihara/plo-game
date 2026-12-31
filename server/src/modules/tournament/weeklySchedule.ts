@@ -53,7 +53,7 @@ const DATE_PLANS: Record<string, DailyTournamentPlan> = {
     nameLabel: 'Exhibition Big-O',
     specialNote: WEEKLY_PLANS[5].specialNote,
   },
-  '2027-1-2': { ...BASE_PLAN, gameVariant: 'plo_hilo', nameLabel: 'Exhibition PLO8' },
+  '2027-1-2': { ...BASE_PLAN, gameVariant: 'plo6', nameLabel: 'Exhibition 6-Card' },
   '2027-1-3': { ...BASE_PLAN, gameVariant: 'plo_double_board_bomb', nameLabel: 'Exhibition DBBP' },
 };
 
