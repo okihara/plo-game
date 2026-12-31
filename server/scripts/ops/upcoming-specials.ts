@@ -17,7 +17,7 @@ import { jstParts } from '../../src/shared/timeJst.js';
 import {
   DAILY_TOURNAMENT_BASE_CONFIG,
   buildDailyTournamentName,
-  planForWeekday,
+  planForDate,
 } from '../../src/modules/tournament/weeklySchedule.js';
 import { createContext, type OpsContext } from './lib/context.js';
 
@@ -53,7 +53,7 @@ function argValue(argv: string[], name: string): string | undefined {
 function isRegularDaily(t: Tournament): boolean {
   if (!t.scheduledStartTime) return false;
   const jst = jstParts(t.scheduledStartTime);
-  const plan = planForWeekday(jst.weekday);
+  const plan = planForDate(jst);
   return (
     t.name === buildDailyTournamentName(plan, jst) &&
     t.gameVariant === plan.gameVariant &&

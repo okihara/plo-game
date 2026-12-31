@@ -12,7 +12,7 @@
 import type { PrismaClient } from '@prisma/client';
 import { maskName } from '../../../shared/utils.js';
 import { jstParts } from '../../../shared/timeJst.js';
-import { planForWeekday } from '../../tournament/weeklySchedule.js';
+import { planForDate } from '../../tournament/weeklySchedule.js';
 
 const STALE_HOURS = 48;
 
@@ -112,7 +112,7 @@ export async function fetchAnnounceContext(
   });
   if (!tournament || !tournament.scheduledStartTime) return null;
   const previousResult = await fetchPreviousResult(prisma);
-  const plan = planForWeekday(jstParts(tournament.scheduledStartTime).weekday);
+  const plan = planForDate(jstParts(tournament.scheduledStartTime));
   return {
     today: {
       id: tournament.id,

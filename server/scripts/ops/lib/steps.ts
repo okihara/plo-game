@@ -21,7 +21,7 @@ import {
   DAILY_START_HOUR_JST,
   DAILY_TOURNAMENT_BASE_CONFIG,
   buildDailyTournamentName,
-  planForWeekday,
+  planForDate,
 } from '../../../src/modules/tournament/weeklySchedule.js';
 import { fetchAnnounceContext } from '../../../src/modules/tweet/data/announceData.js';
 import { fetchProgressData } from '../../../src/modules/tweet/data/progressData.js';
@@ -213,7 +213,7 @@ async function stepCreate(ctx: OpsContext, state: TickState): Promise<void> {
     return;
   }
 
-  const plan = planForWeekday(state.bd.weekday);
+  const plan = planForDate(state.bd);
   const name = buildDailyTournamentName(plan, { month: state.bd.month, day: state.bd.day });
   const scheduledStartTime = state.at(DAILY_START_HOUR_JST);
   const body = {

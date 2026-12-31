@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDailyTournamentName, planForWeekday } from '../weeklySchedule.js';
+import { buildDailyTournamentName, planForDate, planForWeekday } from '../weeklySchedule.js';
 import { jstParts, jstDate, opsDateParts } from '../../../shared/timeJst.js';
 
 describe('planForWeekday', () => {
@@ -22,6 +22,20 @@ describe('planForWeekday', () => {
 
   it('不正な曜日は throw する', () => {
     expect(() => planForWeekday(7)).toThrow();
+  });
+});
+
+describe('planForDate', () => {
+  it('2027/1/1〜1/3 はエキシビジョンのプランで上書きされる', () => {
+    const on = (day: number) => planForDate(jstParts(jstDate(2027, 1, day, 22, 0)));
+    expect(on(1)).toMatchObject({ gameVariant: 'plo_double_board_bomb', nameLabel: 'Exhibition DBBP' });
+    expect(on(2)).toMatchObject({ gameVariant: 'big_o', nameLabel: 'Exhibition Big-O' });
+    expect(on(3)).toMatchObject({ gameVariant: 'plo_hilo', nameLabel: 'Exhibition PLO8' });
+  });
+
+  it('上書きの無い日は曜日プランを返す', () => {
+    const p = jstParts(jstDate(2027, 1, 4, 22, 0));
+    expect(planForDate(p)).toBe(planForWeekday(p.weekday));
   });
 });
 
