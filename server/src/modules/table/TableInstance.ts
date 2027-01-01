@@ -16,6 +16,7 @@ import { BroadcastService } from './helpers/BroadcastService.js';
 import { StateTransformer } from './helpers/StateTransformer.js';
 import { IHandHistoryRecorder, HandHistoryRecorder } from './helpers/HandHistoryRecorder.js';
 import { AdminHelper } from './helpers/AdminHelper.js';
+import { HUD_VARIANT } from '../stats/hudStats.js';
 import { TableHudTracker } from './helpers/TableHudTracker.js';
 import { loadPrivateHud } from '../stats/hudLoader.js';
 import { VariantAdapter } from './helpers/VariantAdapter.js';
@@ -98,7 +99,7 @@ export class TableInstance {
   private readonly historyRecorder: IHandHistoryRecorder;
   private readonly adminHelper: AdminHelper;
   private variantAdapter: VariantAdapter;
-  /** 卓内 HUD（プライベートのキャッシュ卓とトナメ卓のみ。それ以外は null） */
+  /** 卓内 HUD（PLO4 のプライベートのキャッシュ卓とトナメ卓のみ。それ以外は null） */
   private readonly hudTracker: TableHudTracker | null;
 
   constructor(io: Server, blinds: string = '1/3', isFastFold: boolean = false, options?: { isPrivate?: boolean; isPractice?: boolean; inviteCode?: string; ownerOdId?: string; variant?: GameVariant; historyRecorder?: IHandHistoryRecorder; isHorse?: boolean; gameMode?: GameMode; lifecycleCallbacks?: TableLifecycleCallbacks; tournamentId?: string; maxPlayers?: number; hudTracker?: TableHudTracker }) {
@@ -144,9 +145,10 @@ export class TableInstance {
     });
     this.adminHelper = new AdminHelper(this.playerManager, this.broadcast, this.actionController);
     // トナメは TournamentInstance が全卓共有のものを渡す
-    this.hudTracker = options?.hudTracker ?? (this.isPrivate && this.gameMode === 'cash'
+    const hudTracker = options?.hudTracker ?? (this.isPrivate && this.gameMode === 'cash'
       ? new TableHudTracker(loadPrivateHud, () => this.broadcastGameState())
       : null);
+    this.hudTracker = this.variant === HUD_VARIANT ? hudTracker : null;
   }
 
   // ============================================

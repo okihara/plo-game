@@ -21,6 +21,7 @@ vi.mock('../../badges/badgeService.js', () => ({
 const seats = [{ odId: 'A' }, { odId: 'B' }, { odId: 'C' }] as SeatInfo[];
 const startChips = new Map([[0, 200], [1, 200], [2, 200]]);
 const gameState = {
+  variant: 'plo',
   handHistory: [
     { playerId: 0, action: 'raise', amount: 7, street: 'preflop' },
     { playerId: 1, action: 'fold', amount: 0, street: 'preflop' },
@@ -66,6 +67,15 @@ describe('updatePlayerStats の HUD 加算', () => {
     expect(argsFor('C').update).toMatchObject({
       hudVpipN: { increment: 0 }, hudBbFoldVsOpenN: { increment: 1 }, hudBbFoldVsOpenD: { increment: 1 },
     });
+    expect(upsertCash).not.toHaveBeenCalled();
+  });
+
+  it.each(['big_o', 'plo6', 'plo_double_board_bomb'] as const)('%s のトナメでは HUD 列に加算しない', async (variant) => {
+    await updatePlayerStats({ ...gameState, variant }, seats, startChips, null, true);
+
+    const { create, update } = argsFor('A');
+    expect(update).toMatchObject({ handsPlayed: { increment: 1 } });
+    expect([...Object.keys(create), ...Object.keys(update)].some(k => k.startsWith('hud'))).toBe(false);
     expect(upsertCash).not.toHaveBeenCalled();
   });
 

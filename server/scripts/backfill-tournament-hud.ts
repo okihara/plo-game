@@ -1,6 +1,6 @@
 /// <reference types="node" />
 /**
- * TournamentStatsCache の HUD 列（hud<Key>N / hud<Key>D）を、トナメのハンド履歴から埋め直すスクリプト。
+ * TournamentStatsCache の HUD 列（hud<Key>N / hud<Key>D）を、PLO4 トナメのハンド履歴から埋め直すスクリプト。
  * HUD 列だけを上書きし、プロフィール用の列には触らない。
  *
  * 開始時刻より前のハンドを集計して上書きするため、集計中に終わったハンドの加算は上書きで消える。
@@ -16,7 +16,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { PrismaClient } from '@prisma/client';
 import type { PlayerHudStats } from '@plo/shared';
-import { addHud, computeHandHud, emptyHud } from '../src/modules/stats/hudStats.js';
+import { HUD_VARIANT, addHud, computeHandHud, emptyHud } from '../src/modules/stats/hudStats.js';
 import { storedHandToHudInput } from '../src/modules/stats/hudLoader.js';
 import { hudToCacheFields } from '../src/modules/stats/hudCacheFields.js';
 
@@ -51,12 +51,17 @@ async function main() {
     process.exit(1);
   }
 
+  // ハンド履歴に種目は無いため、トナメの種目で HUD 対象のハンドを選ぶ
+  const tournaments = await prisma.tournament.findMany({ where: { gameVariant: HUD_VARIANT }, select: { id: true } });
+  const tournamentIds = tournaments.map(t => t.id);
+  console.log(`対象トナメ（${HUD_VARIANT}）: ${tournamentIds.length} 件`);
+
   const huds = new Map<string, PlayerHudStats>();
   let cursor: string | undefined;
   let processed = 0;
   for (;;) {
     const hands = await prisma.handHistory.findMany({
-      where: { tournamentId: { not: null }, createdAt: { lt: startedAt } },
+      where: { tournamentId: { in: tournamentIds }, createdAt: { lt: startedAt } },
       take: BATCH_SIZE,
       ...(cursor ? { skip: 1, cursor: { id: cursor } } : {}),
       orderBy: { id: 'asc' },
@@ -82,14 +87,10 @@ async function main() {
   }
   console.log(`集計完了: ${processed} ハンド, ${huds.size} ユーザー`);
 
-  // 既存のプロフィール用ハンド数と突き合わせ、ずれが大きい人を出す（参考）
-  const rows = await prisma.tournamentStatsCache.findMany({ select: { userId: true, handsPlayed: true } });
-  const cached = new Map(rows.map(r => [r.userId, r.handsPlayed]));
+  const rows = await prisma.tournamentStatsCache.findMany({ select: { userId: true } });
+  const cached = new Set(rows.map(r => r.userId));
   const missing = [...huds.keys()].filter(id => !cached.has(id));
-  const mismatched = [...huds].filter(([id, h]) => cached.has(id) && cached.get(id) !== h.hands);
   console.log(`キャッシュ行がない人: ${missing.length}（書き込み対象外）`);
-  console.log(`handsPlayed と HUD のハンド数が違う人: ${mismatched.length}`);
-  for (const [id, h] of mismatched.slice(0, 10)) console.log(`  ${id}: handsPlayed=${cached.get(id)} hud=${h.hands}`);
 
   if (isDryRun) return;
 
@@ -99,7 +100,7 @@ async function main() {
     process.exit(1);
   }
 
-  // 履歴にハンドがない行も含め、全行の HUD 列を集計結果（なければ 0）で上書きする
+  // PLO4 のハンドがない行も含め、全行の HUD 列を集計結果（なければ 0）で上書きする
   let written = 0;
   for (const { userId } of rows) {
     await prisma.tournamentStatsCache.update({

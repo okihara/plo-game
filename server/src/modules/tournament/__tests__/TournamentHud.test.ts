@@ -77,4 +77,20 @@ describe('トナメ卓 HUD', () => {
 
     tournament.cancel();
   });
+
+  it.each(['big_o', 'plo6'] as const)('%s の卓では HUD を読み込まず、表示もしない', async (gameVariant) => {
+    vi.mocked(loadTournamentHud).mockClear();
+    vi.mocked(loadTournamentHud).mockResolvedValue({ ...emptyHud(), hands: 10 });
+
+    const tournament = new TournamentInstance(createMockIO(), { ...config, gameVariant });
+    tournament.start();
+    tournament.enterPlayer('p0', 'Player 0', createMockSocket('s0'));
+    await flush();
+
+    const table = tournament.getTable(tournament.getPlayer('p0')!.tableId!)!;
+    expect(loadTournamentHud).not.toHaveBeenCalled();
+    expect(table.getClientGameState().players.find(p => p?.odId === 'p0')?.hud).toBeUndefined();
+
+    tournament.cancel();
+  });
 });

@@ -3,9 +3,15 @@
 // 「アグレッシブ」= bet / raise、またはベット額を上げるオールイン。
 // オールインがレイズかどうかはブラインド込みのストリート拠出額を再現して判定する。
 
-import { HUD_STAT_KEYS, getPositionLabelsBySeat, type HudStatKey, type PlayerHudStats } from '@plo/shared';
+import { HUD_STAT_KEYS, getPositionLabelsBySeat, type GameVariant, type HudStatKey, type PlayerHudStats } from '@plo/shared';
 import type { GameState } from '../../shared/logic/types.js';
 import type { SeatInfo } from '../table/types.js';
+
+/**
+ * HUD の表示・集計の対象は PLO4 だけ。種目で適正な数字が違い、
+ * プリフロップのない bomb pot は VPIP / PFR を 0% として薄めてしまうため混ぜない
+ */
+export const HUD_VARIANT: GameVariant = 'plo';
 
 export interface HudAction {
   seatIndex: number;
