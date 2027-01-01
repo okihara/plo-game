@@ -2,12 +2,17 @@ import { Card, HandRank, GameVariant, getVariantConfig } from './types';
 import { getRankValue } from './deck';
 import { formatPLOFlushName } from './handName';
 
+/** オマハ系（PLO 4 枚 / PLO5・Big-O 5 枚 / PLO6 6 枚）として役を評価できるホールカード枚数か */
+export function isOmahaHoleCardCount(count: number): boolean {
+  return count >= 4 && count <= 6;
+}
+
 // PLO/PLO5/PLO6: 必ず2枚のホールカードと3枚のコミュニティカードを使う
 // PLO  → ホール 4 枚 (C(4,2)=6 通り)
 // PLO5 → ホール 5 枚 (C(5,2)=10 通り)
 // PLO6 → ホール 6 枚 (C(6,2)=15 通り)
 export function evaluatePLOHand(holeCards: Card[], communityCards: Card[]): HandRank {
-  if ((holeCards.length < 4 || holeCards.length > 6) || (communityCards.length < 4 || communityCards.length > 5)) {
+  if (!isOmahaHoleCardCount(holeCards.length) || (communityCards.length < 4 || communityCards.length > 5)) {
     throw new Error('PLO requires 4-6 hole cards and 4-5 community cards');
   }
 
@@ -260,7 +265,7 @@ export function evaluateCurrentHoldemHand(holeCards: Card[], communityCards: Car
 // コミュニティカード3枚以上で現在のベストハンドを評価（フロップ・ターン対応）
 // PLO は 4 枚、PLO5 は 5 枚、PLO6 は 6 枚のホールカードを受け取る
 export function evaluateCurrentHand(holeCards: Card[], communityCards: Card[]): HandRank | null {
-  if ((holeCards.length < 4 || holeCards.length > 6) || communityCards.length < 3) {
+  if (!isOmahaHoleCardCount(holeCards.length) || communityCards.length < 3) {
     return null;
   }
 

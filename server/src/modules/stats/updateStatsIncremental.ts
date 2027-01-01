@@ -5,7 +5,7 @@ import { GameState } from '../../shared/logic/types.js';
 import { SeatInfo } from '../table/types.js';
 import { computeIncrementForPlayer } from './statsComputation.js';
 import { checkHandCountBadges, /* checkWinCountBadges, */ checkBadBeatBadges } from '../badges/badgeService.js';
-import { evaluatePLOHand } from '../../shared/logic/handEvaluator.js';
+import { evaluatePLOHand, isOmahaHoleCardCount } from '../../shared/logic/handEvaluator.js';
 import { HUD_VARIANT, computeHandHudFromGameState } from './hudStats.js';
 import { hudToCacheFields } from './hudCacheFields.js';
 
@@ -45,7 +45,7 @@ export async function updatePlayerStats(
       const winner = gameState.winners.find(w => w.playerId === i);
       const player = gameState.players[i];
       const finalHand = winner?.handName ?? (
-        !player.folded && (player.holeCards.length === 4 || player.holeCards.length === 5) && gameState.communityCards.length === 5
+        !player.folded && isOmahaHoleCardCount(player.holeCards.length) && gameState.communityCards.length === 5
           ? 'evaluated' // showdown参加マーカー
           : null
       );
