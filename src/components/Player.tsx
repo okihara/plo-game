@@ -107,6 +107,13 @@ const betPositionStylesBySeatCount: Record<number, Record<number, string>> = {
 };
 
 const dealerButtonStyle = 'bottom-[-5cqw] right-[-5cqw]';
+// 画面右端の席で HUD を出すときは、プレート下に右寄せする HUD と重ならないようアバターの左下に置く
+const dealerButtonLeftStyle = 'bottom-[-5cqw] left-[-5cqw]';
+
+/** 画面右端に接する席か（6席: 4,5 / 9席: 5〜8） */
+function isRightEdgeSeat(positionIndex: number, seatCount: number): boolean {
+  return positionIndex > seatCount / 2;
+}
 
 const actionColorStyles: Record<Action, string> = {
   fold: 'text-gray-400 border-gray-400',
@@ -187,6 +194,7 @@ export function Player({
 
   const positionStyles = positionStylesBySeatCount[seatCount] ?? positionStylesBySeatCount[6];
   const betPositionStyles = betPositionStylesBySeatCount[seatCount] ?? betPositionStylesBySeatCount[6];
+  const hudOnRightEdge = !!player.hud && isRightEdgeSeat(positionIndex, seatCount);
   // 9-max は席間が詰まるため、自分以外の席をひと回り縮小して衝突を避ける
   const compactClass = seatCount === 9 && positionIndex !== 0 ? 'scale-[0.85]' : '';
 
@@ -263,7 +271,7 @@ export function Player({
           </div>
           {/* Dealer Button (PLO only - Stud has no positional dealer) */}
           {player.position === 'BTN' && (
-            <div className={`absolute w-[12cqw] h-[12cqw] bg-gradient-to-br from-yellow-100 via-yellow-400 to-yellow-600 border-[0.6cqw] border-yellow-700 rounded-full flex items-center justify-center text-[6cqw] font-black text-gray-800 shadow-md z-[25] ${dealerButtonStyle}`}>
+            <div className={`absolute w-[12cqw] h-[12cqw] bg-gradient-to-br from-yellow-100 via-yellow-400 to-yellow-600 border-[0.6cqw] border-yellow-700 rounded-full flex items-center justify-center text-[6cqw] font-black text-gray-800 shadow-md z-[25] ${hudOnRightEdge ? dealerButtonLeftStyle : dealerButtonStyle}`}>
               D
             </div>
           )}
@@ -293,9 +301,10 @@ export function Player({
           <div className="text-[3.5cqw] text-white truncate">{player.name}</div>
           <div className="text-[4cqw] text-emerald-400">{formatChips(player.chips)}</div>
           {/* プライベート卓 HUD: 1行目 VPIP / PFR / 3Bet (ハンド数)、2行目 Donk / XR / BMCB。左下はディーラーボタンが被るのでボタンの右から始める。
+              画面右端の席は右にはみ出すため、プレートの右端に揃える。
               一番下の席（自分）はプレートの下に自分のホールカードが来るため上側に出す */}
           {player.hud && (
-            <div className={`absolute ${positionIndex === 0 ? 'bottom-full mb-[0.5cqw]' : 'top-full mt-[0.5cqw]'} left-[9.5cqw] bg-black/80 rounded px-[1.2cqw] text-[3.5cqw] leading-[1.2] text-white whitespace-nowrap`}>
+            <div className={`absolute ${positionIndex === 0 ? 'bottom-full mb-[0.5cqw]' : 'top-full mt-[0.5cqw]'} ${hudOnRightEdge ? 'right-0' : 'left-[9.5cqw]'} bg-black/80 rounded px-[1.2cqw] text-[3.5cqw] leading-[1.2] text-white whitespace-nowrap`}>
               <div>
                 <span className="text-sky-300">{hudPercent(player.hud.vpip)}</span>
                 <span className="text-gray-400">/</span>
