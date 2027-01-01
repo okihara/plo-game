@@ -138,6 +138,8 @@ export class HandHistoryRecorder implements IHandHistoryRecorder {
         action: a.action,
         amount: a.amount,
         street: a.street,
+        thinkMs: a.thinkMs,
+        timedOut: a.timedOut,
       }));
 
       // 勝者の odId リスト
