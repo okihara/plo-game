@@ -3,7 +3,7 @@
 import { GameState, Card, GameAction } from '../../../shared/logic/types.js';
 import { SeatInfo } from '../types.js';
 import { prisma } from '../../../config/database.js';
-import { evaluatePLOHand, evaluateStudHand, formatHandName } from '../../../shared/logic/handEvaluator.js';
+import { evaluatePLOHand, evaluateStudHand, formatHandName, isOmahaHoleCardCount } from '../../../shared/logic/handEvaluator.js';
 import { updatePlayerStats } from '../../stats/updateStatsIncremental.js';
 import { evWorkerPool } from './evWorkerPool.js';
 import type { EVJobInput } from './evWorker.js';
@@ -179,7 +179,7 @@ export class HandHistoryRecorder implements IHandHistoryRecorder {
             }
           } else if (winnerEntry?.handName) {
             finalHand = winnerEntry.handName;
-          } else if (!player.folded && (player.holeCards.length === 4 || player.holeCards.length === 5) && gameState.communityCards.length === 5) {
+          } else if (!player.folded && isOmahaHoleCardCount(player.holeCards.length) && gameState.communityCards.length === 5) {
             try {
               finalHand = formatHandName(evaluatePLOHand(player.holeCards, gameState.communityCards)) || null;
             } catch (e) {

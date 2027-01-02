@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { HandDetailDialog } from './HandDetailDialog';
 import type { HandDetail, HandDetailPlayer } from './HandDetailDialog';
-import { evaluateCurrentHand, formatHandName } from '../logic/handEvaluator';
+import { evaluateCurrentHand, formatHandName, isOmahaHoleCardCount } from '../logic/handEvaluator';
 import type { Card } from '../logic/types';
 import { MiniCard, ProfitDisplay, PositionBadge, getPositionName, parseBB } from './HandHistoryUtils';
 import { toPokerStarsText } from '../utils/pokerStarsFormat';
@@ -91,7 +91,7 @@ function HandSummaryCard({
                   const h2 = r2 ? formatHandName(r2) : undefined;
                   name = h1 && h2 ? `B1: ${h1} / B2: ${h2}` : (h1 ?? h2 ?? null);
                 } catch { name = null; }
-              } else if ((hand.holeCards.length === 4 || hand.holeCards.length === 5) && hand.communityCards.length >= 3) {
+              } else if (isOmahaHoleCardCount(hand.holeCards.length) && hand.communityCards.length >= 3) {
                 const r = evaluateCurrentHand(
                   hand.holeCards.map(s => ({ rank: s.slice(0, -1), suit: s.slice(-1) }) as Card),
                   hand.communityCards.map(s => ({ rank: s.slice(0, -1), suit: s.slice(-1) }) as Card),
