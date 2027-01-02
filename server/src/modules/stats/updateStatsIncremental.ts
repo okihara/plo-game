@@ -5,8 +5,8 @@ import { GameState } from '../../shared/logic/types.js';
 import { SeatInfo } from '../table/types.js';
 import { computeIncrementForPlayer } from './statsComputation.js';
 import { checkHandCountBadges, /* checkWinCountBadges, */ checkBadBeatBadges } from '../badges/badgeService.js';
-import { evaluatePLOHand } from '../../shared/logic/handEvaluator.js';
-import { computeHandHudFromGameState } from './hudStats.js';
+import { evaluatePLOHand, isOmahaHoleCardCount } from '../../shared/logic/handEvaluator.js';
+import { HUD_VARIANT, computeHandHudFromGameState } from './hudStats.js';
 import { hudToCacheFields } from './hudCacheFields.js';
 
 export { computeIncrementForPlayer } from './statsComputation.js';
@@ -45,7 +45,7 @@ export async function updatePlayerStats(
       const winner = gameState.winners.find(w => w.playerId === i);
       const player = gameState.players[i];
       const finalHand = winner?.handName ?? (
-        !player.folded && (player.holeCards.length === 4 || player.holeCards.length === 5) && gameState.communityCards.length === 5
+        !player.folded && isOmahaHoleCardCount(player.holeCards.length) && gameState.communityCards.length === 5
           ? 'evaluated' // showdown参加マーカー
           : null
       );
@@ -53,8 +53,8 @@ export async function updatePlayerStats(
     }
   }
 
-  // トナメは卓内 HUD の項目も TournamentStatsCache に加算する
-  const huds = isTournament ? computeHandHudFromGameState(gameState, seats, startChips) : null;
+  // トナメは卓内 HUD の項目も TournamentStatsCache に加算する（HUD 対象の種目だけ）
+  const huds = isTournament && gameState.variant === HUD_VARIANT ? computeHandHudFromGameState(gameState, seats, startChips) : null;
 
   const upserts: Promise<unknown>[] = [];
 
@@ -100,8 +100,8 @@ export async function updatePlayerStats(
       create: { userId: seat.odId, ...inc },
       update: updateData,
     };
-    if (huds) {
-      const hud = huds.get(seat.odId);
+    if (isTournament) {
+      const hud = huds?.get(seat.odId);
       const hudFields = hud ? hudToCacheFields(hud) : {};
       upserts.push(prisma.tournamentStatsCache.upsert({
         ...upsertArgs,

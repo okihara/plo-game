@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Share2, Link, Check, Image, FileText, Eye, EyeOff, UserRound } from 'lucide-react';
-import { evaluatePLOHand, formatHandName } from '../logic/handEvaluator';
+import { evaluatePLOHand, formatHandName, isOmahaHoleCardCount } from '../logic/handEvaluator';
 import type { Card } from '../logic/types';
 import { createSeatRingComparator, sortSeatsFromDealer } from '../logic/types';
 import { buildHandShareText, openXShare } from '../utils/share';
@@ -68,7 +68,7 @@ function getHandName(holeCards: string[], communityCards: string[], communityCar
       return '';
     }
   }
-  if ((holeCards.length !== 4 && holeCards.length !== 5) || communityCards.length !== 5) return '';
+  if (!isOmahaHoleCardCount(holeCards.length) || communityCards.length !== 5) return '';
   try {
     return formatHandName(evaluatePLOHand(holeCards.map(parseCard), communityCards.map(parseCard)));
   } catch {

@@ -28,9 +28,9 @@ describe('planForWeekday', () => {
 describe('planForDate', () => {
   it('2027/1/1〜1/3 はエキシビジョンのプランで上書きされる', () => {
     const on = (day: number) => planForDate(jstParts(jstDate(2027, 1, day, 22, 0)));
-    expect(on(1)).toMatchObject({ gameVariant: 'plo_double_board_bomb', nameLabel: 'Exhibition DBBP' });
-    expect(on(2)).toMatchObject({ gameVariant: 'big_o', nameLabel: 'Exhibition Big-O' });
-    expect(on(3)).toMatchObject({ gameVariant: 'plo_hilo', nameLabel: 'Exhibition PLO8' });
+    expect(on(1)).toMatchObject({ gameVariant: 'big_o', nameLabel: 'Exhibition Big-O' });
+    expect(on(2)).toMatchObject({ gameVariant: 'plo6', nameLabel: 'Exhibition 6-Card' });
+    expect(on(3)).toMatchObject({ gameVariant: 'plo_double_board_bomb', nameLabel: 'Exhibition DBBP' });
   });
 
   it('上書きの無い日は曜日プランを返す', () => {
